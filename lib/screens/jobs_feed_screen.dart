@@ -125,7 +125,7 @@ class _JobCard extends StatelessWidget {
                   height: 180,
                   width: double.infinity,
                   color: const Color(0xFFEFEFEF),
-                  child: const Center(child: Icon(Icons.hvac_outlined, size: 64, color: AppTheme.accent)),
+                  child: const Center(child: Icon(Icons.ac_unit, size: 64, color: AppTheme.accent)),
                 ),
                 Positioned(
                   top: 14,
