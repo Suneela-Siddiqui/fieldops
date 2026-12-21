@@ -198,8 +198,17 @@ class Technician {
   final String shortName;
   final String note;
   final List<String> skills;
+  final String phone;
 
-  const Technician({required this.name, required this.shortName, required this.note, this.skills = const []});
+  const Technician({
+    required this.name,
+    required this.shortName,
+    required this.note,
+    this.skills = const [],
+    this.phone = '',
+  });
+
+  static Technician? byShortName(String? shortName) => roster.where((t) => t.shortName == shortName).firstOrNull;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -214,18 +223,21 @@ class Technician {
       shortName: 'J. Okafor',
       note: 'HVAC certified · 3.2 km away · free 13:00',
       skills: ['HVAC', 'Plumbing', 'Boilers'],
+      phone: '+44 7700 900145',
     ),
     Technician(
       name: 'Sara Hartley',
       shortName: 'S. Hartley',
       note: 'HVAC certified · 8.7 km away · free 15:30',
       skills: ['HVAC', 'Refrigeration'],
+      phone: '+44 7700 900162',
     ),
     Technician(
       name: 'Marco Vella',
       shortName: 'M. Vella',
       note: 'Rooftop access trained · free tomorrow',
       skills: ['Electrical', 'Doors & shutters', 'Rooftop access'],
+      phone: '+44 7700 900187',
     ),
   ];
 }
