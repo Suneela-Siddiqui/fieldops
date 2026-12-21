@@ -6,6 +6,7 @@ import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
 import '../../console/equipment_view.dart' show EquipmentRecord;
+import 'photo_upload_step.dart';
 
 /// Report a fault on the customer's phone (PRACFIELD-42): choose the
 /// equipment, describe the problem and pick how urgent it is, then add
@@ -239,25 +240,7 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
     );
   }
 
-  Widget _photos() {
-    return Column(
-      children: [
-        const Expanded(
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Photos help the engineer bring the right parts.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: AppTheme.textSecondary)),
-            ),
-          ),
-        ),
-        _BottomBar(
-          secondary: ('Skip', submit),
-          primary: ('Submit request', submit),
-        ),
-      ],
-    );
-  }
+  Widget _photos() => PhotoUploadStep(onSubmit: (photos) => submit(photos: photos));
 }
 
 class _Label extends StatelessWidget {
