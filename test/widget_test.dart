@@ -1,8 +1,11 @@
 import 'package:fieldops_app/app/app_state.dart';
+import 'package:fieldops_app/app/router.dart';
 import 'package:fieldops_app/main.dart';
+import 'package:fieldops_app/models/billing.dart';
 import 'package:fieldops_app/models/service_request.dart';
 import 'package:fieldops_app/models/user_role.dart';
 import 'package:fieldops_app/screens/auth/validators.dart';
+import 'package:fieldops_app/screens/console/parts_view.dart';
 import 'package:fieldops_app/screens/console/reports_view.dart';
 import 'dart:io';
 
@@ -198,4 +201,41 @@ void main() {
     expect(report.slaCompliance, 80); // 4 of 5 requests with an SLA are on time
     expect(report.openByPriority['Urgent'], 1);
   });
+
+  test('invoices: customer is billed for resolved work and can pay', () {
+    final state = AppState()..signIn(UserRole.customer);
+    final inv = state.invoices.single; // SR-4796, Meridian's resolved request
+    expect(inv.number, 'INV-4796');
+    expect(inv.subtotal, 253.0); // call-out 45 + labour 1.5 h × 85 + pump 68 + hose 12.50
+    expect(inv.total, closeTo(303.6, 0.001));
+    expect(formatMoney(1234.5), '£1,234.50');
+    expect(inv.paid, isFalse);
+    state.payInvoice('SR-4796');
+    expect(state.invoices.single.paid, isTrue);
+  });
+
+  test('parts: totals add up across the technician\'s jobs', () {
+    final state = AppState()..signIn(UserRole.technician);
+    state.addPart('SR-4818', 'Drain hose 2 m', 2);
+    final totals = PartTotal.fromRequests(state.visibleRequests);
+    final hose = totals.firstWhere((p) => p.name == 'Drain hose 2 m');
+    expect(hose.quantity, 3);
+    expect(hose.requestIds, containsAll(['SR-4818', 'SR-4796']));
+  });
+
+  for (final size in const [Size(1440, 960), Size(390, 844)]) {
+    testWidgets('every page renders for every role at ${size.width.toInt()} px', (tester) async {
+      for (final role in UserRole.values) {
+        for (final item in role.nav) {
+          tester.binding.platformDispatcher.defaultRouteNameTestValue = AppRoutes.section(item.section);
+          final state = AppState()..signIn(role);
+          await _pumpAt(tester, size, state);
+          expect(tester.takeException(), isNull, reason: '${role.name} ${item.section.name}');
+          expect(find.text(item.label), findsWidgets, reason: '${role.name} ${item.section.name}');
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+      tester.binding.platformDispatcher.clearDefaultRouteNameTestValue();
+    });
+  }
 }
