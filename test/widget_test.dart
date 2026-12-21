@@ -1,0 +1,81 @@
+import 'package:fieldops_app/app/app_state.dart';
+import 'package:fieldops_app/main.dart';
+import 'package:fieldops_app/models/service_request.dart';
+import 'package:fieldops_app/models/user_role.dart';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> _pumpAt(WidgetTester tester, Size size, AppState state) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(FieldOpsApp(state: state));
+  await tester.pumpAndSettle();
+}
+
+/// Widget tests use a placeholder font by default, which is much wider than
+/// the real one. Load the bundled fonts so layout checks are realistic.
+Future<void> _loadFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final loader = FontLoader(family);
+    for (final f in files) {
+      loader.addFont(Future.value(ByteData.sublistView(File('assets/fonts/$f').readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await load('PlusJakartaSans', [
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) 'PlusJakartaSans-$w.ttf',
+  ]);
+  await load('IBMPlexMono', ['IBMPlexMono-Regular.ttf', 'IBMPlexMono-Medium.ttf']);
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  testWidgets('desktop: sign in as dispatcher, open a request, assign a technician', (tester) async {
+    final state = AppState();
+    await _pumpAt(tester, const Size(1440, 960), state);
+
+    expect(find.text('Every repair request, from the first photo to the signed-off job.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    // Sidebar + table layout.
+    expect(find.text('SWITCH ROLE · DEMO'), findsOneWidget);
+    expect(find.text('TECHNICIAN'), findsOneWidget); // table header
+    expect(find.text('Rooftop unit blowing warm air'), findsOneWidget);
+
+    await tester.tap(find.text('Rooftop unit blowing warm air'));
+    await tester.pumpAndSettle();
+    expect(find.text('Suggested technicians'), findsOneWidget);
+
+    await tester.tap(find.text('Assign').first);
+    await tester.pumpAndSettle();
+    expect(state.byId('SR-4821')!.technician, 'J. Okafor');
+    expect(state.byId('SR-4821')!.status, RequestStatus.assigned);
+  });
+
+  testWidgets('phone: customer sees only their requests as cards with a bottom bar', (tester) async {
+    final state = AppState();
+    await _pumpAt(tester, const Size(390, 844), state);
+
+    await tester.tap(find.text('Customer'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('SWITCH ROLE · DEMO'), findsNothing);
+    expect(find.text('Rooftop unit blowing warm air'), findsOneWidget); // Meridian Ltd
+    expect(find.text('Walk-in freezer icing on coil'), findsNothing); // Bramble Foods
+    expect(tester.takeException(), isNull);
+  });
+
+  test('technician only sees their own jobs', () {
+    final state = AppState()..signIn(UserRole.technician);
+    expect(state.visibleRequests.every((r) => r.technician == AppState.demoTechnician), isTrue);
+  });
+}
