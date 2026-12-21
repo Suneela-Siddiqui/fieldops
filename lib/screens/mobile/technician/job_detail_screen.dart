@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
+import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
@@ -273,12 +274,16 @@ class _Evidence extends StatelessWidget {
     );
   }
 
-  /// Adds a photo to the job. The device camera is wired up in PRACFIELD-48.
-  void _takePhoto(BuildContext context) {
+  /// Takes a photo with the device camera and adds it to the job.
+  Future<void> _takePhoto(BuildContext context) async {
     final r = request;
-    final name = 'IMG_${6100 + r.attachments.length}.jpg';
-    AppScope.read(context).addEvidencePhoto(r.id, name);
-    ScaffoldMessenger.of(context)
+    final app = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await DeviceScope.of(context).pickPhoto(camera: true);
+    if (picked == null) return;
+    final name = picked.name;
+    app.addEvidencePhoto(r.id, name);
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('$name added to ${r.id}')));
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../app/device.dart';
 import '../../../theme/app_theme.dart';
 
 /// One photo being sent with a new request.
@@ -20,8 +21,8 @@ class PhotoUpload {
 /// Step 3 of Report a fault (PRACFIELD-43): take or choose up to six
 /// photos, watch each upload, retry one that fails, then submit or skip.
 ///
-/// Uploads are simulated until there is a backend; the camera and photo
-/// library are wired to the device in PRACFIELD-48.
+/// Photos come from the device camera or library (PRACFIELD-48). Uploads
+/// are simulated until there is a backend.
 class PhotoUploadStep extends StatefulWidget {
   static const maxPhotos = 6;
   static const maxSizeMb = 10;
@@ -41,8 +42,6 @@ class PhotoUploadStep extends StatefulWidget {
 class _PhotoUploadStepState extends State<PhotoUploadStep> {
   final List<PhotoUpload> _photos = [];
   final Map<PhotoUpload, Timer> _timers = {};
-  int _next = 4471;
-
   @override
   void dispose() {
     for (final t in _timers.values) {
@@ -51,9 +50,17 @@ class _PhotoUploadStepState extends State<PhotoUploadStep> {
     super.dispose();
   }
 
-  void _add({required bool camera}) {
+  Future<void> _add({required bool camera}) async {
     if (_photos.length >= PhotoUploadStep.maxPhotos) return;
-    final photo = PhotoUpload('IMG_${_next++}.jpg', camera ? 'Camera photo' : 'From photo library', 2.4);
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await DeviceScope.of(context).pickPhoto(camera: camera);
+    if (picked == null || !mounted) return;
+    if (picked.sizeMb > PhotoUploadStep.maxSizeMb) {
+      messenger
+          .showSnackBar(SnackBar(content: Text('${picked.name} is ${picked.sizeMb} MB. Photos can be up to 10 MB.')));
+      return;
+    }
+    final photo = PhotoUpload(picked.name, camera ? 'Camera photo' : 'From photo library', picked.sizeMb);
     setState(() => _photos.add(photo));
     _upload(photo, failAt: widget.simulateFailures && _photos.length % 3 == 0 ? 0.34 : null);
   }

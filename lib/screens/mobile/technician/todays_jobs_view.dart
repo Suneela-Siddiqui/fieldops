@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../app/app_state.dart';
+import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 
@@ -126,9 +127,11 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// Until maps are wired up (PRACFIELD-48), copy the site address.
+/// Opens the maps app on the site (PRACFIELD-48), or copies the address
+/// when no maps app is available.
 Future<void> navigateTo(BuildContext context, ServiceRequest r) async {
   final messenger = ScaffoldMessenger.of(context);
+  if (await DeviceScope.of(context).openMaps('${r.site}, ${r.customer}')) return;
   await Clipboard.setData(ClipboardData(text: r.site));
   messenger.showSnackBar(SnackBar(content: Text('Address copied: ${r.site}')));
 }

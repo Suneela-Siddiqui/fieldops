@@ -66,5 +66,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>FieldOps uses the camera to photograph faults, serial plates and finished work.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FieldOps attaches photos you choose to your service requests.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>maps</string>
+	</array>
 </dict>
 </plist>
