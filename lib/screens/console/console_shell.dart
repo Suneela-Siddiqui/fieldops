@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../app/app_state.dart';
+import '../../app/router.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -15,33 +17,33 @@ import 'schedule_view.dart';
 ///   search and "New request".
 /// * Narrow (Android, iOS): app bar, bottom navigation bar and a floating
 ///   "New request" button. The pages themselves adapt to the width they get.
+///
+/// Which page shows comes from the URL (see `app/router.dart`).
 class ConsoleShell extends StatefulWidget {
-  const ConsoleShell({super.key});
+  final Section section;
+  final String? requestId;
+
+  const ConsoleShell({super.key, required this.section, this.requestId});
 
   @override
   State<ConsoleShell> createState() => _ConsoleShellState();
 }
 
 class _ConsoleShellState extends State<ConsoleShell> {
-  Section _section = Section.queue;
-  String? _openRequestId;
-  String _query = '';
+  void _select(Section section) => context.go(AppRoutes.section(section));
 
-  void _select(Section section) => setState(() {
-        _section = section;
-        _openRequestId = null;
-      });
+  void _open(String id) => context.go(AppRoutes.request(id));
 
-  void _open(String id) => setState(() => _openRequestId = id);
-
-  void _closeDetail() => setState(() => _openRequestId = null);
+  void _closeDetail() => context.go(AppRoutes.requests);
 
   void _switchRole(UserRole role) {
     AppScope.read(context).switchRole(role);
-    setState(() {
-      _section = Section.queue;
-      _openRequestId = null;
-    });
+    context.go(AppRoutes.requests);
+  }
+
+  void _setQuery(String q) {
+    AppScope.read(context).setQuery(q);
+    if (widget.section != Section.queue || widget.requestId != null) context.go(AppRoutes.requests);
   }
 
   void _newRequest() {
@@ -53,9 +55,10 @@ class _ConsoleShellState extends State<ConsoleShell> {
     final app = AppScope.of(context);
     final role = app.role;
     final nav = role.nav;
-    final section = nav.any((n) => n.section == _section) ? _section : Section.queue;
+    final section = nav.any((n) => n.section == widget.section) ? widget.section : Section.queue;
+    final openId = widget.requestId;
     final navLabel = nav.firstWhere((n) => n.section == section).label;
-    final inDetail = _openRequestId != null && app.byId(_openRequestId!) != null;
+    final inDetail = openId != null && app.byId(openId) != null;
 
     final (title, subtitle) = inDetail
         ? (role == UserRole.technician ? 'Job detail' : 'Request detail', 'Full history and assignment for one request')
@@ -66,50 +69,40 @@ class _ConsoleShellState extends State<ConsoleShell> {
           };
 
     final Widget page = inDetail
-        ? RequestDetailView(requestId: _openRequestId!, onBack: _closeDetail)
+        ? RequestDetailView(requestId: openId, onBack: _closeDetail)
         : switch (section) {
-            Section.queue => QueueView(query: _query, onQueryChanged: (q) => setState(() => _query = q), onOpen: _open),
+            Section.queue => QueueView(query: app.query, onQueryChanged: _setQuery, onOpen: _open),
             Section.schedule => ScheduleView(onOpen: _open),
             _ => _PlaceholderView(title: navLabel),
           };
 
     final wide = Breakpoints.isWide(context);
 
-    return PopScope(
-      canPop: !inDetail,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && inDetail) _closeDetail();
-      },
-      child: wide
-          ? _WideLayout(
-              title: title,
-              subtitle: subtitle,
-              nav: nav,
-              selected: section,
-              counts: {Section.queue: app.visibleRequests.length},
-              onSelect: _select,
-              onSwitchRole: _switchRole,
-              query: _query,
-              onQueryChanged: (q) => setState(() {
-                _query = q;
-                _section = Section.queue;
-                _openRequestId = null;
-              }),
-              onNewRequest: _newRequest,
-              child: page,
-            )
-          : _NarrowLayout(
-              title: inDetail ? title : navLabel,
-              nav: nav,
-              selected: section,
-              inDetail: inDetail,
-              onBack: _closeDetail,
-              onSelect: _select,
-              onSwitchRole: _switchRole,
-              onNewRequest: section == Section.queue && !inDetail ? _newRequest : null,
-              child: page,
-            ),
-    );
+    return wide
+        ? _WideLayout(
+            title: title,
+            subtitle: subtitle,
+            nav: nav,
+            selected: section,
+            counts: {Section.queue: app.visibleRequests.length},
+            onSelect: _select,
+            onSwitchRole: _switchRole,
+            query: app.query,
+            onQueryChanged: _setQuery,
+            onNewRequest: _newRequest,
+            child: page,
+          )
+        : _NarrowLayout(
+            title: inDetail ? title : navLabel,
+            nav: nav,
+            selected: section,
+            inDetail: inDetail,
+            onBack: _closeDetail,
+            onSelect: _select,
+            onSwitchRole: _switchRole,
+            onNewRequest: section == Section.queue && !inDetail ? _newRequest : null,
+            child: page,
+          );
   }
 }
 

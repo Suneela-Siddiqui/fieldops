@@ -126,4 +126,17 @@ void main() {
     expect(r.scheduledFor, when);
     expect(r.timeline.last.title, startsWith('Visit scheduled for'));
   });
+
+  testWidgets('a shared link opens sign in first, then the linked request', (tester) async {
+    tester.binding.platformDispatcher.defaultRouteNameTestValue = '/requests/SR-4818';
+    addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+    final state = AppState();
+    await _pumpAt(tester, const Size(1440, 960), state);
+
+    expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Boiler pressure dropping overnight'), findsOneWidget);
+    expect(find.text('← Back to queue'), findsOneWidget);
+  });
 }

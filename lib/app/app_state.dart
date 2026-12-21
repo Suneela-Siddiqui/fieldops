@@ -19,7 +19,19 @@ class AppState extends ChangeNotifier {
   final List<ServiceRequest> _requests;
   int _nextId = 4822;
 
+  String _query = '';
+
   bool get signedIn => _signedIn;
+
+  /// Text in the request search box; kept here so it survives page changes.
+  String get query => _query;
+
+  void setQuery(String q) {
+    if (q == _query) return;
+    _query = q;
+    notifyListeners();
+  }
+
   UserRole get role => _role;
 
   /// All requests, newest first.

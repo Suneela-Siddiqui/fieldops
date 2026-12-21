@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/service_request.dart';
 import '../theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
 import '../app/app_state.dart';
+import '../app/router.dart';
 
 /// PRACFIELD-12 — Attach Photos to Service Request.
 ///
@@ -209,7 +211,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
         ),
         const Spacer(),
         ElevatedButton(
-          onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+          onPressed: () => context.go(AppRoutes.requests),
           child: const Text('Back to requests'),
         ),
       ],

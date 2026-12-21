@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../app/app_state.dart';
+import '../../app/router.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -13,19 +15,24 @@ enum AuthMode { login, register, reset }
 /// panel on the left and the form on the right. Phones get the same form
 /// under a compact brand header.
 class AuthScreen extends StatefulWidget {
-  final AuthMode initialMode;
+  final AuthMode mode;
 
-  const AuthScreen({super.key, this.initialMode = AuthMode.login});
+  const AuthScreen({super.key, this.mode = AuthMode.login});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  late AuthMode _mode = widget.initialMode;
   UserRole _role = UserRole.dispatcher;
 
-  void _go(AuthMode mode) => setState(() => _mode = mode);
+  AuthMode get _mode => widget.mode;
+
+  void _go(AuthMode mode) => context.go(switch (mode) {
+        AuthMode.login => AppRoutes.signIn,
+        AuthMode.register => AppRoutes.register,
+        AuthMode.reset => AppRoutes.resetPassword,
+      });
 
   void _signIn() => AppScope.read(context).signIn(_role);
 

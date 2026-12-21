@@ -25,6 +25,13 @@ console in the browser and a thumb-friendly layout on a phone.
   anyone can add a note. Every change lands on the activity timeline.
 - Create a request and attach photos (the new request appears at the top of the queue)
 
+**Sprint 3: Dispatching (web)**
+- Change a request's priority and sort the queue by priority (PRACFIELD-21)
+- SLA deadlines with a live countdown, amber when close and red when overdue (PRACFIELD-22)
+- Schedule a technician visit and see it on the Schedule page (PRACFIELD-19)
+- Inline validation and a password strength meter on the auth forms (PRACFIELD-29)
+- A URL for every page, so links can be bookmarked and shared and Back works (PRACFIELD-30)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
@@ -40,12 +47,19 @@ the sidebar makes it easy to demo all three.
 
 Breakpoints live in `lib/widgets/common.dart` (`Breakpoints`).
 
+## URLs
+
+The web app uses hash URLs, such as `/#/requests/SR-4821`, so it works on any static host
+(GitHub Pages, Netlify, Firebase Hosting) without server rewrite rules. Opening a link while
+signed out shows the sign-in page first, then goes to the linked page.
+
 ## Project structure
 
 ```
 lib/
   main.dart                    App entry: shows sign-in or the console
   app/app_state.dart           In-memory state (session, role, requests) standing in for a backend
+  app/router.dart              URLs for every page (go_router), sign-in redirect for shared links
   models/                      ServiceRequest, statuses, priorities, roles and navigation
   theme/app_theme.dart         Design tokens and the Material theme
   widgets/common.dart          Shared pieces: pills, cards, fields, breakpoints

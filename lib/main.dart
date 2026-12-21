@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'app/app_state.dart';
-import 'screens/auth/auth_screen.dart';
-import 'screens/console/console_shell.dart';
+import 'app/router.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -10,30 +10,34 @@ void main() {
 
 /// One codebase for web, Android and iOS. Every screen picks its layout
 /// from the available width (see `Breakpoints`), not from the platform.
-class FieldOpsApp extends StatelessWidget {
+class FieldOpsApp extends StatefulWidget {
   final AppState state;
 
   const FieldOpsApp({super.key, required this.state});
 
   @override
-  Widget build(BuildContext context) {
-    return AppScope(
-      state: state,
-      child: MaterialApp(
-        title: 'FieldOps',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        home: const _Home(),
-      ),
-    );
-  }
+  State<FieldOpsApp> createState() => _FieldOpsAppState();
 }
 
-class _Home extends StatelessWidget {
-  const _Home();
+class _FieldOpsAppState extends State<FieldOpsApp> {
+  late final GoRouter _router = buildRouter(widget.state);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AppScope.of(context).signedIn ? const ConsoleShell() : const AuthScreen();
+    return AppScope(
+      state: widget.state,
+      child: MaterialApp.router(
+        title: 'FieldOps',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        routerConfig: _router,
+      ),
+    );
   }
 }
