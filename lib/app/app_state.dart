@@ -19,7 +19,19 @@ class AppState extends ChangeNotifier {
   final List<ServiceRequest> _requests;
   int _nextId = 4822;
 
+  String _query = '';
+
   bool get signedIn => _signedIn;
+
+  /// Text in the request search box; kept here so it survives page changes.
+  String get query => _query;
+
+  void setQuery(String q) {
+    if (q == _query) return;
+    _query = q;
+    notifyListeners();
+  }
+
   UserRole get role => _role;
 
   /// All requests, newest first.
@@ -76,6 +88,7 @@ class AppState extends ChangeNotifier {
       contact: const Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co'),
       priority: Priority.normal,
       status: RequestStatus.newRequest,
+      slaDue: DateTime.now().add(Priority.normal.slaWindow),
       raised: 'raised just now',
       raisedFull: 'Raised just now by Priya Raman',
       attachments: [
@@ -107,6 +120,42 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-21: dispatchers raise or lower a request's priority.
+  void setPriority(String id, Priority priority) {
+    _update(id, (r) {
+      if (r.priority == priority) return r;
+      final raised = priority.index < r.priority.index;
+      return r.copyWith(
+        priority: priority,
+        activity: [
+          ...r.timeline,
+          Activity(
+            raised ? ActivityKind.escalated : ActivityKind.note,
+            'Priority ${raised ? 'raised' : 'lowered'} to ${priority.label}',
+            'Changed by the dispatcher from ${r.priority.label}.',
+            'Just now',
+          ),
+        ],
+      );
+    });
+  }
+
+  /// PRACFIELD-19: book the assigned technician's visit. The customer
+  /// notification is simulated with a timeline entry until there is a backend.
+  void schedule(String id, DateTime when) {
+    _update(id, (r) {
+      final label = formatDeadline(when, DateTime.now());
+      return r.copyWith(
+        scheduledFor: when,
+        activity: [
+          ...r.timeline,
+          Activity(ActivityKind.assigned, 'Visit scheduled for $label',
+              '${r.technician ?? 'The technician'} will attend. ${r.contact.name} was notified by email.', 'Just now'),
+        ],
+      );
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       final history = [
@@ -114,7 +163,7 @@ class AppState extends ChangeNotifier {
         Activity(ActivityKind.statusChange, 'Marked ${status.label.toLowerCase()}', 'Updated by $demoTechnician.',
             'Just now'),
       ];
-      return r.copyWith(status: status, activity: history, clearSla: status == RequestStatus.resolved);
+      return r.copyWith(status: status, activity: history);
     });
   }
 

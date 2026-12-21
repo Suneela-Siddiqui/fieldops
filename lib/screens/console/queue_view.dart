@@ -8,6 +8,16 @@ import 'console_shell.dart' show SearchField;
 
 enum QueueFilter { all, unassigned, slaRisk, open }
 
+/// PRACFIELD-21: the queue can be ordered by arrival or by priority.
+enum QueueSort { newest, priority }
+
+extension QueueSortX on QueueSort {
+  String get label => switch (this) {
+        QueueSort.newest => 'Newest first',
+        QueueSort.priority => 'Highest priority first',
+      };
+}
+
 extension on QueueFilter {
   String get label => switch (this) {
         QueueFilter.all => 'All',
@@ -19,7 +29,7 @@ extension on QueueFilter {
   bool matches(ServiceRequest r) => switch (this) {
         QueueFilter.all => true,
         QueueFilter.unassigned => r.isUnassigned,
-        QueueFilter.slaRisk => r.status.isOpen && r.priority.isSlaRisk,
+        QueueFilter.slaRisk => (r.slaState(DateTime.now()) ?? SlaState.onTrack) != SlaState.onTrack,
         QueueFilter.open => r.status.isOpen,
       };
 }
@@ -40,6 +50,7 @@ class QueueView extends StatefulWidget {
 
 class _QueueViewState extends State<QueueView> {
   QueueFilter _filter = QueueFilter.all;
+  QueueSort _sort = QueueSort.newest;
 
   bool _matchesQuery(ServiceRequest r) {
     final q = widget.query.trim().toLowerCase();
@@ -54,6 +65,14 @@ class _QueueViewState extends State<QueueView> {
     final role = app.role;
     final visible = app.visibleRequests;
     final rows = visible.where((r) => _filter.matches(r) && _matchesQuery(r)).toList();
+    if (_sort == QueueSort.priority) {
+      // Stable: equal priorities keep their newest-first order.
+      final order = {for (final (i, r) in rows.indexed) r.id: i};
+      rows.sort((a, b) {
+        final byPriority = a.priority.index.compareTo(b.priority.index);
+        return byPriority != 0 ? byPriority : order[a.id]!.compareTo(order[b.id]!);
+      });
+    }
     final wide = Breakpoints.isWide(context);
 
     return Column(
@@ -83,6 +102,8 @@ class _QueueViewState extends State<QueueView> {
                     showFilters: role == UserRole.dispatcher,
                     filter: _filter,
                     onFilter: (f) => setState(() => _filter = f),
+                    sort: _sort,
+                    onSort: (s) => setState(() => _sort = s),
                   ),
                   if (rows.isEmpty)
                     const Padding(
@@ -114,8 +135,7 @@ class _QueueViewState extends State<QueueView> {
           _Stat('New', count((r) => r.status == RequestStatus.newRequest), 'Awaiting assignment', AppTheme.accent),
           _Stat('Assigned', count((r) => r.status.isOpen && !r.isUnassigned), 'In flight across $engineers engineers',
               AppTheme.textPrimary),
-          _Stat('SLA risk', count((r) => r.status.isOpen && r.priority.isSlaRisk), 'Urgent or high, still open',
-              AppTheme.warning),
+          _Stat('SLA risk', count((r) => QueueFilter.slaRisk.matches(r)), 'Due within 4h or overdue', AppTheme.warning),
           _Stat('Resolved', count((r) => r.status == RequestStatus.resolved), 'Closed this week', AppTheme.success),
         ],
       UserRole.customer => [
@@ -192,7 +212,16 @@ class _Toolbar extends StatelessWidget {
   final QueueFilter filter;
   final ValueChanged<QueueFilter> onFilter;
 
-  const _Toolbar({required this.showFilters, required this.filter, required this.onFilter});
+  final QueueSort sort;
+  final ValueChanged<QueueSort> onSort;
+
+  const _Toolbar({
+    required this.showFilters,
+    required this.filter,
+    required this.onFilter,
+    required this.sort,
+    required this.onSort,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +259,21 @@ class _Toolbar extends StatelessWidget {
                   ),
               ],
             ),
-          const Text('Sorted by newest first', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+          PopupMenuButton<QueueSort>(
+            tooltip: 'Sort requests',
+            initialValue: sort,
+            onSelected: onSort,
+            itemBuilder: (_) => [for (final s in QueueSort.values) PopupMenuItem(value: s, child: Text(s.label))],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.sort, size: 16, color: AppTheme.textSecondary),
+                const SizedBox(width: 6),
+                Text('Sorted by ${sort.label.toLowerCase()}',
+                    style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -243,8 +286,8 @@ class _Columns extends StatelessWidget {
 
   const _Columns(this.cells);
 
-  static const _flex = [0, 17, 10, 10, 0, 0];
-  static const _fixed = [88.0, 0.0, 0.0, 0.0, 74.0, 104.0];
+  static const _flex = [0, 17, 10, 10, 0, 0, 0];
+  static const _fixed = [88.0, 0.0, 0.0, 0.0, 74.0, 116.0, 104.0];
 
   @override
   Widget build(BuildContext context) {
@@ -276,6 +319,7 @@ class _TableHeader extends StatelessWidget {
         Eyebrow('Customer'),
         Eyebrow('Technician'),
         Eyebrow('Priority'),
+        Eyebrow('SLA'),
         Eyebrow('Status'),
       ]),
     );
@@ -296,7 +340,7 @@ class _TableRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.borderSubtle))),
+        decoration: _rowDecoration(r),
         child: _Columns([
           Text(r.id, style: AppTheme.mono),
           Column(
@@ -307,7 +351,7 @@ class _TableRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               const SizedBox(height: 3),
-              Text(r.meta, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+              Text(_metaLine(r), style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
             ],
           ),
           Text(r.customer, maxLines: 1, overflow: TextOverflow.ellipsis, style: cell),
@@ -316,6 +360,12 @@ class _TableRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: cell.copyWith(color: r.isUnassigned ? AppTheme.warning : AppTheme.textBody)),
           Text(r.priority.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.priority.color)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: r.slaState(DateTime.now()) == null
+                ? const Text('—', style: TextStyle(color: AppTheme.textMuted))
+                : SlaBadge(request: r, compact: true),
+          ),
           Align(alignment: Alignment.centerLeft, child: Pill.status(r.status)),
         ]),
       ),
@@ -336,7 +386,7 @@ class _RequestCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.borderSubtle))),
+        decoration: _rowDecoration(r),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -347,6 +397,8 @@ class _RequestCard extends StatelessWidget {
                 Text('· ${r.priority.label}',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: r.priority.color)),
                 const Spacer(),
+                SlaBadge(request: r, compact: true),
+                const SizedBox(width: 6),
                 Pill.status(r.status),
               ],
             ),
@@ -354,7 +406,7 @@ class _RequestCard extends StatelessWidget {
             Text(r.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(
-              '${r.customer} · ${r.technician ?? 'Unassigned'} · ${r.raised}',
+              '${r.customer} · ${r.technician ?? 'Unassigned'} · ${_metaLine(r)}',
               style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
           ],
@@ -363,3 +415,16 @@ class _RequestCard extends StatelessWidget {
     );
   }
 }
+
+/// Urgent requests get a red edge so they stand out in the list (PRACFIELD-21).
+BoxDecoration _rowDecoration(ServiceRequest r) => BoxDecoration(
+      border: Border(
+        left: BorderSide(color: r.priority == Priority.urgent ? AppTheme.danger : Colors.transparent, width: 3),
+        bottom: const BorderSide(color: AppTheme.borderSubtle),
+      ),
+    );
+
+/// "RTU-04 · raised 08:12", plus the booked visit when there is one.
+String _metaLine(ServiceRequest r) => r.scheduledFor == null || !r.status.isOpen
+    ? r.meta
+    : '${r.meta} · visit ${formatDeadline(r.scheduledFor!, DateTime.now())}';

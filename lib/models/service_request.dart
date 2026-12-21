@@ -52,8 +52,13 @@ extension PriorityX on Priority {
         Priority.low => AppTheme.textSecondary,
       };
 
-  /// Urgent and high requests are the ones that can breach their SLA.
-  bool get isSlaRisk => this == Priority.urgent || this == Priority.high;
+  /// Response time the customer is promised for each priority.
+  Duration get slaWindow => switch (this) {
+        Priority.urgent => const Duration(hours: 4),
+        Priority.high => const Duration(hours: 8),
+        Priority.normal => const Duration(hours: 24),
+        Priority.low => const Duration(hours: 72),
+      };
 }
 
 enum RequestCategory { hvac, plumbing, electrical }
@@ -70,6 +75,48 @@ extension RequestCategoryX on RequestCategory {
         RequestCategory.plumbing => Icons.water_drop_outlined,
         RequestCategory.electrical => Icons.bolt_outlined,
       };
+}
+
+/// How close a request is to breaching its SLA (PRACFIELD-22).
+enum SlaState {
+  onTrack,
+  atRisk,
+  overdue;
+
+  /// Requests due within this window are highlighted as at risk.
+  static const atRiskWindow = Duration(hours: 4);
+
+  Color get foreground => switch (this) {
+        SlaState.onTrack => AppTheme.textBody,
+        SlaState.atRisk => AppTheme.warning,
+        SlaState.overdue => AppTheme.danger,
+      };
+
+  Color get background => switch (this) {
+        SlaState.onTrack => AppTheme.surfaceSelected,
+        SlaState.atRisk => AppTheme.warningTint,
+        SlaState.overdue => AppTheme.dangerTint,
+      };
+}
+
+/// "2h 14m", "45m", "3d 4h".
+String formatDuration(Duration d) {
+  final m = d.inMinutes.abs();
+  if (m >= 24 * 60) return '${m ~/ (24 * 60)}d ${(m % (24 * 60)) ~/ 60}h';
+  if (m >= 60) return '${m ~/ 60}h ${m % 60}m';
+  return '${m}m';
+}
+
+/// "Today 14:26", "Tomorrow 09:00" or "24 Sep 14:26".
+String formatDeadline(DateTime t, DateTime now) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = '${two(t.hour)}:${two(t.minute)}';
+  final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  if (days == 0) return 'Today $time';
+  if (days == 1) return 'Tomorrow $time';
+  if (days == -1) return 'Yesterday $time';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${t.day} ${months[t.month - 1]} $time';
 }
 
 /// The color of the dot on an activity timeline entry.
@@ -179,7 +226,12 @@ class ServiceRequest {
   /// "raised 08:12", "raised yesterday", "2 days ago"…
   final String raised;
   final String raisedFull;
-  final String? sla;
+
+  /// When the SLA is breached, or null when the request has no SLA.
+  final DateTime? slaDue;
+
+  /// When the technician's visit is booked (PRACFIELD-19), or null.
+  final DateTime? scheduledFor;
   final List<Attachment> attachments;
   final List<Activity> activity;
 
@@ -197,12 +249,24 @@ class ServiceRequest {
     required this.raised,
     required this.raisedFull,
     this.technician,
-    this.sla,
+    this.slaDue,
+    this.scheduledFor,
     this.attachments = const [],
     this.activity = const [],
   });
 
   bool get isUnassigned => technician == null;
+
+  /// Time left before the SLA is breached (negative once overdue), or null
+  /// when the SLA no longer applies.
+  Duration? slaRemaining(DateTime now) => slaDue == null || !status.isOpen ? null : slaDue!.difference(now);
+
+  SlaState? slaState(DateTime now) {
+    final left = slaRemaining(now);
+    if (left == null) return null;
+    if (left.isNegative) return SlaState.overdue;
+    return left <= SlaState.atRiskWindow ? SlaState.atRisk : SlaState.onTrack;
+  }
 
   /// The activity history, starting with a "Request created" entry for
   /// requests whose sample data carries no history of its own.
@@ -215,11 +279,11 @@ class ServiceRequest {
   String get meta => '${equipment.tag} · $raised';
 
   ServiceRequest copyWith({
+    Priority? priority,
     RequestStatus? status,
     String? technician,
     List<Activity>? activity,
-    String? sla,
-    bool clearSla = false,
+    DateTime? scheduledFor,
   }) {
     return ServiceRequest(
       id: id,
@@ -230,12 +294,13 @@ class ServiceRequest {
       customer: customer,
       site: site,
       contact: contact,
-      priority: priority,
+      priority: priority ?? this.priority,
       status: status ?? this.status,
       raised: raised,
       raisedFull: raisedFull,
       technician: technician ?? this.technician,
-      sla: clearSla ? null : sla ?? this.sla,
+      slaDue: slaDue,
+      scheduledFor: scheduledFor ?? this.scheduledFor,
       attachments: attachments,
       activity: activity ?? this.activity,
     );
@@ -248,16 +313,23 @@ const _ade = Contact('Ade Mensah', 'Building Manager', '+44 7700 900233', 'a.men
 const _lena = Contact('Lena Fischer', 'Site Lead', '+44 7700 900671', 'l.fischer@northgate.co');
 const _owen = Contact('Owen Price', 'Store Manager', '+44 7700 900794', 'o.price@aldwych.co');
 
+/// SLA deadlines in the sample data are relative to app start, so the demo
+/// always shows a mix of on-track, at-risk and overdue requests.
+final _now = DateTime.now();
+
+/// [days] from today at [hour]:[minute].
+DateTime _at(int days, int hour, int minute) => DateTime(_now.year, _now.month, _now.day + days, hour, minute);
+
 /// Sample data standing in for a backend, newest first.
 final sampleRequests = <ServiceRequest>[
-  const ServiceRequest(
+  ServiceRequest(
     id: 'SR-4821',
     title: 'Rooftop unit blowing warm air',
     description: 'Unit is running but blowing warm air. Started around 6am and got worse through the '
         'day. Second floor offices are now at 27°C and staff have been moved downstairs. Roof '
         'access is via the north stairwell, key held at reception.',
     category: RequestCategory.hvac,
-    equipment: Equipment(
+    equipment: const Equipment(
       tag: 'RTU-04',
       name: 'Rooftop unit RTU-04',
       serial: 'SN 88-2291-C',
@@ -276,30 +348,30 @@ final sampleRequests = <ServiceRequest>[
     status: RequestStatus.newRequest,
     raised: 'raised 08:12',
     raisedFull: 'Raised 22 Sep 2026, 08:12 by Priya Raman',
-    sla: 'SLA 2h 14m',
+    slaDue: _now.add(const Duration(hours: 2, minutes: 14)),
     attachments: [
-      Attachment('IMG_4471.jpg', 'roof unit, wide'),
-      Attachment('IMG_4472.jpg', 'control panel'),
-      Attachment('IMG_4473.jpg', 'serial plate'),
+      const Attachment('IMG_4471.jpg', 'roof unit, wide'),
+      const Attachment('IMG_4472.jpg', 'control panel'),
+      const Attachment('IMG_4473.jpg', 'serial plate'),
     ],
     activity: [
-      Activity(ActivityKind.created, 'Request created',
+      const Activity(ActivityKind.created, 'Request created',
           'Priya Raman submitted the request from the customer app with three photos attached.', '22 Sep 2026 · 08:12'),
-      Activity(ActivityKind.escalated, 'Priority raised to Urgent',
+      const Activity(ActivityKind.escalated, 'Priority raised to Urgent',
           'Auto-escalated: second floor above 26°C for more than two hours.', '22 Sep 2026 · 08:19'),
-      Activity(ActivityKind.note, 'Customer note added',
+      const Activity(ActivityKind.note, 'Customer note added',
           '"Roof access via north stairwell, key at reception. Site open until 18:00."', '22 Sep 2026 · 08:41'),
-      Activity(ActivityKind.waiting, 'Awaiting assignment',
+      const Activity(ActivityKind.waiting, 'Awaiting assignment',
           'Three engineers with rooftop HVAC certification are available this afternoon.', 'Now'),
     ],
   ),
-  const ServiceRequest(
+  ServiceRequest(
     id: 'SR-4820',
     title: 'Walk-in freezer icing on coil',
     description: 'Heavy ice build-up on the evaporator coil. Door seal looks fine. Temperature is '
         'holding for now but creeping up between defrost cycles.',
     category: RequestCategory.hvac,
-    equipment: Equipment(tag: 'FRZ-02', name: 'Walk-in freezer FRZ-02', serial: 'SN 41-0087-F'),
+    equipment: const Equipment(tag: 'FRZ-02', name: 'Walk-in freezer FRZ-02', serial: 'SN 41-0087-F'),
     customer: 'Bramble Foods',
     site: 'Bramble Foods, Kitchen 1',
     contact: _tom,
@@ -307,16 +379,16 @@ final sampleRequests = <ServiceRequest>[
     status: RequestStatus.newRequest,
     raised: 'raised 07:48',
     raisedFull: 'Raised 22 Sep 2026, 07:48 by Tom Ellery',
-    sla: 'SLA 3h 40m',
-    attachments: [Attachment('IMG_2210.jpg', 'iced coil')],
+    slaDue: _now.add(const Duration(hours: 3, minutes: 40)),
+    attachments: [const Attachment('IMG_2210.jpg', 'iced coil')],
   ),
-  const ServiceRequest(
+  ServiceRequest(
     id: 'SR-4818',
     title: 'Boiler pressure dropping overnight',
     description: 'Pressure falls from 1.5 to 0.6 bar overnight. No visible leaks at the boiler. '
         'Topped up twice this week.',
     category: RequestCategory.plumbing,
-    equipment: Equipment(tag: 'BLR-01', name: 'Boiler BLR-01', serial: 'SN 12-5530-B'),
+    equipment: const Equipment(tag: 'BLR-01', name: 'Boiler BLR-01', serial: 'SN 12-5530-B'),
     customer: 'Kestrel House',
     site: 'Kestrel House, Plant room',
     contact: _ade,
@@ -325,13 +397,15 @@ final sampleRequests = <ServiceRequest>[
     technician: 'J. Okafor',
     raised: 'raised 06:30',
     raisedFull: 'Raised 22 Sep 2026, 06:30 by Ade Mensah',
+    slaDue: _now.subtract(const Duration(minutes: 25)),
+    scheduledFor: _at(0, 14, 0),
   ),
-  const ServiceRequest(
+  ServiceRequest(
     id: 'SR-4815',
     title: 'Loading bay door will not latch',
     description: 'Roller door closes but the latch does not engage, so the bay cannot be locked overnight.',
     category: RequestCategory.electrical,
-    equipment: Equipment(tag: 'DR-07', name: 'Loading bay door DR-07'),
+    equipment: const Equipment(tag: 'DR-07', name: 'Loading bay door DR-07'),
     customer: 'Northgate Depot',
     site: 'Northgate Depot, Bay 7',
     contact: _lena,
@@ -340,13 +414,15 @@ final sampleRequests = <ServiceRequest>[
     technician: 'M. Vella',
     raised: 'raised yesterday',
     raisedFull: 'Raised 21 Sep 2026, 16:05 by Lena Fischer',
+    slaDue: _now.add(const Duration(hours: 6, minutes: 30)),
+    scheduledFor: _at(0, 9, 30),
   ),
-  const ServiceRequest(
+  ServiceRequest(
     id: 'SR-4811',
     title: 'Compressor noise on start-up',
     description: 'Loud knocking for about ten seconds every time the compressor starts.',
     category: RequestCategory.hvac,
-    equipment: Equipment(tag: 'CMP-03', name: 'Compressor CMP-03'),
+    equipment: const Equipment(tag: 'CMP-03', name: 'Compressor CMP-03'),
     customer: 'Aldwych Retail',
     site: 'Aldwych Retail, Back of house',
     contact: _owen,
@@ -355,6 +431,8 @@ final sampleRequests = <ServiceRequest>[
     technician: 'S. Hartley',
     raised: 'raised yesterday',
     raisedFull: 'Raised 21 Sep 2026, 11:20 by Owen Price',
+    slaDue: _now.add(const Duration(hours: 19)),
+    scheduledFor: _at(1, 10, 0),
   ),
   const ServiceRequest(
     id: 'SR-4807',

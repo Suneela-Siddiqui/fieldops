@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../models/service_request.dart';
 import '../theme/app_theme.dart';
@@ -198,6 +200,8 @@ class LabeledField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? hint;
   final List<String>? autofillHints;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
 
   const LabeledField({
     super.key,
@@ -208,6 +212,8 @@ class LabeledField extends StatelessWidget {
     this.keyboardType,
     this.hint,
     this.autofillHints,
+    this.validator,
+    this.onChanged,
   });
 
   @override
@@ -230,6 +236,8 @@ class LabeledField extends StatelessWidget {
           obscureText: obscure,
           keyboardType: keyboardType,
           autofillHints: autofillHints,
+          validator: validator,
+          onChanged: onChanged,
           style: const TextStyle(fontSize: 15),
           decoration: InputDecoration(hintText: hint),
         ),
@@ -255,5 +263,48 @@ class LinkText extends StatelessWidget {
         child: Text(text, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600, color: AppTheme.accent)),
       ),
     );
+  }
+}
+
+/// Live SLA countdown pill: grey while on track, amber within four hours of
+/// the deadline, red once overdue (PRACFIELD-22). Renders nothing when the
+/// request has no open SLA.
+class SlaBadge extends StatefulWidget {
+  final ServiceRequest request;
+  final bool compact;
+
+  const SlaBadge({super.key, required this.request, this.compact = false});
+
+  @override
+  State<SlaBadge> createState() => _SlaBadgeState();
+}
+
+class _SlaBadgeState extends State<SlaBadge> {
+  late final Timer _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    _tick; // start the countdown
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final state = widget.request.slaState(now);
+    if (state == null) return const SizedBox.shrink();
+    final left = widget.request.slaRemaining(now)!;
+    final text = state == SlaState.overdue
+        ? 'Overdue ${formatDuration(left)}'
+        : widget.compact
+            ? formatDuration(left)
+            : 'SLA ${formatDuration(left)}';
+    return Pill(label: text, foreground: state.foreground, background: state.background);
   }
 }

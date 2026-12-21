@@ -2,6 +2,7 @@ import 'package:fieldops_app/app/app_state.dart';
 import 'package:fieldops_app/main.dart';
 import 'package:fieldops_app/models/service_request.dart';
 import 'package:fieldops_app/models/user_role.dart';
+import 'package:fieldops_app/screens/auth/validators.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -77,5 +78,65 @@ void main() {
   test('technician only sees their own jobs', () {
     final state = AppState()..signIn(UserRole.technician);
     expect(state.visibleRequests.every((r) => r.technician == AppState.demoTechnician), isTrue);
+  });
+
+  test('dispatcher can change priority and it is recorded on the timeline', () {
+    final state = AppState()..signIn(UserRole.dispatcher);
+    state.setPriority('SR-4802', Priority.urgent);
+    final r = state.byId('SR-4802')!;
+    expect(r.priority, Priority.urgent);
+    expect(r.timeline.last.title, 'Priority raised to Urgent');
+  });
+
+  test('SLA state: on track, at risk and overdue; none once resolved', () {
+    final now = DateTime.now();
+    final state = AppState();
+    expect(state.byId('SR-4821')!.slaState(now), SlaState.atRisk); // due in 2h 14m
+    expect(state.byId('SR-4818')!.slaState(now), SlaState.overdue); // 25m late
+    expect(state.byId('SR-4811')!.slaState(now), SlaState.onTrack); // due in 19h
+    state.setStatus('SR-4818', RequestStatus.resolved);
+    expect(state.byId('SR-4818')!.slaState(now), isNull);
+    expect(formatDuration(const Duration(hours: 2, minutes: 14)), '2h 14m');
+  });
+
+  testWidgets('registration shows errors and does not submit until the form is valid', (tester) async {
+    final state = AppState();
+    await _pumpAt(tester, const Size(1440, 960), state);
+    await tester.tap(find.text('Create one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your first name.'), findsOneWidget);
+    expect(find.text('Please accept the terms to continue.'), findsOneWidget);
+    expect(state.signedIn, isFalse);
+  });
+
+  test('password strength and email rules', () {
+    expect(Validators.passwordStrength('short'), 1);
+    expect(Validators.newPassword('Fieldops2026!x'), isNull);
+    expect(Validators.email('not-an-email'), isNotNull);
+    expect(Validators.email('a.sohail@meridian.co'), isNull);
+  });
+
+  test('dispatcher schedules a visit; it is stored and recorded', () {
+    final state = AppState()..signIn(UserRole.dispatcher);
+    final when = DateTime.now().add(const Duration(days: 2));
+    state.schedule('SR-4820', when);
+    final r = state.byId('SR-4820')!;
+    expect(r.scheduledFor, when);
+    expect(r.timeline.last.title, startsWith('Visit scheduled for'));
+  });
+
+  testWidgets('a shared link opens sign in first, then the linked request', (tester) async {
+    tester.binding.platformDispatcher.defaultRouteNameTestValue = '/requests/SR-4818';
+    addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+    final state = AppState();
+    await _pumpAt(tester, const Size(1440, 960), state);
+
+    expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Boiler pressure dropping overnight'), findsOneWidget);
+    expect(find.text('← Back to queue'), findsOneWidget);
   });
 }

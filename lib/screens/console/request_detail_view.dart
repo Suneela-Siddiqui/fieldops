@@ -84,8 +84,7 @@ class _SummaryCard extends StatelessWidget {
                   children: [
                     Text(r.id, style: AppTheme.mono),
                     Pill.status(r.status),
-                    if (r.sla != null)
-                      Pill(label: r.sla!, foreground: AppTheme.warning, background: AppTheme.warningTint),
+                    SlaBadge(request: r),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -96,7 +95,7 @@ class _SummaryCard extends StatelessWidget {
               ],
             );
             final actions = _Actions(request: r, role: role);
-            if (constraints.maxWidth < 600) {
+            if (constraints.maxWidth < 760) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [info, const SizedBox(height: 16), actions],
@@ -113,6 +112,8 @@ class _SummaryCard extends StatelessWidget {
             'Priority': r.priority.label,
             'Site': r.site,
             'Technician': r.technician ?? 'Unassigned',
+            if (r.slaDue != null) 'SLA deadline': formatDeadline(r.slaDue!, DateTime.now()),
+            'Visit': r.scheduledFor == null ? 'Not scheduled' : formatDeadline(r.scheduledFor!, DateTime.now()),
           }),
           const SizedBox(height: 20),
           const Eyebrow('Problem description'),
@@ -171,6 +172,37 @@ class _Actions extends StatelessWidget {
     if (note != null && note.isNotEmpty) app.addNote(request.id, note);
   }
 
+  /// Date then time picker; past times are rejected (PRACFIELD-19).
+  Future<void> _schedule(BuildContext context) async {
+    final app = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final now = DateTime.now();
+    final start = request.scheduledFor ?? now.add(const Duration(hours: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: start.isBefore(now) ? now : start,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 60)),
+      helpText: 'Visit date',
+    );
+    if (date == null || !context.mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(start),
+      helpText: 'Arrival time',
+    );
+    if (time == null) return;
+    final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (when.isBefore(now)) {
+      messenger.showSnackBar(const SnackBar(content: Text('Pick a time in the future.')));
+      return;
+    }
+    app.schedule(request.id, when);
+    messenger.showSnackBar(
+      SnackBar(content: Text('Visit booked for ${formatDeadline(when, now)}. ${request.contact.name} was notified.')),
+    );
+  }
+
   Future<void> _pickTechnician(BuildContext context) async {
     final app = AppScope.read(context);
     final tech = await showModalBottomSheet<Technician>(
@@ -205,11 +237,17 @@ class _Actions extends StatelessWidget {
     final note = OutlinedButton(onPressed: () => _addNote(context), child: const Text('Add note'));
     final buttons = switch (role) {
       UserRole.dispatcher => [
+          _PriorityMenu(request: request),
           note,
           FilledButton(
             onPressed: () => _pickTechnician(context),
             child: Text(request.isUnassigned ? 'Assign technician' : 'Reassign'),
           ),
+          if (!request.isUnassigned && request.status.isOpen)
+            OutlinedButton(
+              onPressed: () => _schedule(context),
+              child: Text(request.scheduledFor == null ? 'Schedule visit' : 'Reschedule'),
+            ),
         ],
       UserRole.customer => [note],
       UserRole.technician => [
@@ -230,6 +268,47 @@ class _Actions extends StatelessWidget {
   }
 }
 
+/// Dispatcher-only control to change a request's priority (PRACFIELD-21).
+class _PriorityMenu extends StatelessWidget {
+  final ServiceRequest request;
+
+  const _PriorityMenu({required this.request});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<Priority>(
+      tooltip: 'Change priority',
+      initialValue: request.priority,
+      onSelected: (p) => AppScope.read(context).setPriority(request.id, p),
+      itemBuilder: (_) => [
+        for (final p in Priority.values)
+          PopupMenuItem(
+            value: p,
+            child: Text(p.label, style: TextStyle(fontWeight: FontWeight.w600, color: p.color)),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppTheme.borderInput),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Priority: ',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
+            Text(request.priority.label,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: request.priority.color)),
+            const SizedBox(width: 2),
+            const Icon(Icons.expand_more, size: 18, color: AppTheme.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FactsGrid extends StatelessWidget {
   final Map<String, String> facts;
 
@@ -238,8 +317,8 @@ class _FactsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 600 ? 4 : 2;
       final entries = facts.entries.toList();
+      final columns = constraints.maxWidth < 600 ? 2 : (entries.length % 4 == 0 ? 4 : 3);
       Widget cell(MapEntry<String, String> e) => Container(
             color: AppTheme.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
