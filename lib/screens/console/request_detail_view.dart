@@ -4,6 +4,7 @@ import '../../models/service_request.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'job_sheet_card.dart';
 
 /// One request: facts, description, photos and activity on the left;
 /// technicians, equipment and the customer contact on the right. The two
@@ -22,6 +23,7 @@ class RequestDetailView extends StatelessWidget {
 
     final main = [
       _SummaryCard(request: r, role: role),
+      if (r.startedAt != null) JobSheetCard(request: r, editable: role == UserRole.technician && r.status.isOpen),
       _ActivityCard(activity: r.timeline),
     ];
     final side = [

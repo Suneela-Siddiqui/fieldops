@@ -174,6 +174,22 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-26: save or edit the diagnosis while the job is open.
+  void saveDiagnosis(String id, String text) {
+    final value = text.trim();
+    _update(id, (r) {
+      if (value.isEmpty || value == r.diagnosis || !r.status.isOpen) return r;
+      return r.copyWith(
+        diagnosis: value,
+        activity: [
+          ...r.timeline,
+          Activity(
+              ActivityKind.note, r.diagnosis == null ? 'Diagnosis recorded' : 'Diagnosis updated', value, 'Just now'),
+        ],
+      );
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       final history = [

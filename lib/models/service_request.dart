@@ -237,6 +237,9 @@ class ServiceRequest {
 
   /// When the technician started work on site (PRACFIELD-25), or null.
   final DateTime? startedAt;
+
+  /// The technician's diagnosis of the fault (PRACFIELD-26).
+  final String? diagnosis;
   final List<Attachment> attachments;
   final List<Activity> activity;
 
@@ -257,6 +260,7 @@ class ServiceRequest {
     this.slaDue,
     this.scheduledFor,
     this.startedAt,
+    this.diagnosis,
     this.attachments = const [],
     this.activity = const [],
   });
@@ -291,6 +295,7 @@ class ServiceRequest {
     List<Activity>? activity,
     DateTime? scheduledFor,
     DateTime? startedAt,
+    String? diagnosis,
   }) {
     return ServiceRequest(
       id: id,
@@ -309,6 +314,7 @@ class ServiceRequest {
       slaDue: slaDue,
       scheduledFor: scheduledFor ?? this.scheduledFor,
       startedAt: startedAt ?? this.startedAt,
+      diagnosis: diagnosis ?? this.diagnosis,
       attachments: attachments,
       activity: activity ?? this.activity,
     );
@@ -425,6 +431,7 @@ final sampleRequests = <ServiceRequest>[
     slaDue: _now.add(const Duration(hours: 6, minutes: 30)),
     scheduledFor: _at(0, 9, 30),
     startedAt: _at(0, 9, 42),
+    diagnosis: 'Latch solenoid not engaging; coil reads open circuit. Replacement solenoid needed.',
   ),
   ServiceRequest(
     id: 'SR-4811',
