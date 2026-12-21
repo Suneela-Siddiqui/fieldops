@@ -107,6 +107,26 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-21: dispatchers raise or lower a request's priority.
+  void setPriority(String id, Priority priority) {
+    _update(id, (r) {
+      if (r.priority == priority) return r;
+      final raised = priority.index < r.priority.index;
+      return r.copyWith(
+        priority: priority,
+        activity: [
+          ...r.timeline,
+          Activity(
+            raised ? ActivityKind.escalated : ActivityKind.note,
+            'Priority ${raised ? 'raised' : 'lowered'} to ${priority.label}',
+            'Changed by the dispatcher from ${r.priority.label}.',
+            'Just now',
+          ),
+        ],
+      );
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       final history = [

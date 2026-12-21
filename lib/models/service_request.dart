@@ -215,6 +215,7 @@ class ServiceRequest {
   String get meta => '${equipment.tag} · $raised';
 
   ServiceRequest copyWith({
+    Priority? priority,
     RequestStatus? status,
     String? technician,
     List<Activity>? activity,
@@ -230,7 +231,7 @@ class ServiceRequest {
       customer: customer,
       site: site,
       contact: contact,
-      priority: priority,
+      priority: priority ?? this.priority,
       status: status ?? this.status,
       raised: raised,
       raisedFull: raisedFull,

@@ -78,4 +78,12 @@ void main() {
     final state = AppState()..signIn(UserRole.technician);
     expect(state.visibleRequests.every((r) => r.technician == AppState.demoTechnician), isTrue);
   });
+
+  test('dispatcher can change priority and it is recorded on the timeline', () {
+    final state = AppState()..signIn(UserRole.dispatcher);
+    state.setPriority('SR-4802', Priority.urgent);
+    final r = state.byId('SR-4802')!;
+    expect(r.priority, Priority.urgent);
+    expect(r.timeline.last.title, 'Priority raised to Urgent');
+  });
 }

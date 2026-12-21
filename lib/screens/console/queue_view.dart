@@ -8,6 +8,16 @@ import 'console_shell.dart' show SearchField;
 
 enum QueueFilter { all, unassigned, slaRisk, open }
 
+/// PRACFIELD-21: the queue can be ordered by arrival or by priority.
+enum QueueSort { newest, priority }
+
+extension QueueSortX on QueueSort {
+  String get label => switch (this) {
+        QueueSort.newest => 'Newest first',
+        QueueSort.priority => 'Highest priority first',
+      };
+}
+
 extension on QueueFilter {
   String get label => switch (this) {
         QueueFilter.all => 'All',
@@ -40,6 +50,7 @@ class QueueView extends StatefulWidget {
 
 class _QueueViewState extends State<QueueView> {
   QueueFilter _filter = QueueFilter.all;
+  QueueSort _sort = QueueSort.newest;
 
   bool _matchesQuery(ServiceRequest r) {
     final q = widget.query.trim().toLowerCase();
@@ -54,6 +65,14 @@ class _QueueViewState extends State<QueueView> {
     final role = app.role;
     final visible = app.visibleRequests;
     final rows = visible.where((r) => _filter.matches(r) && _matchesQuery(r)).toList();
+    if (_sort == QueueSort.priority) {
+      // Stable: equal priorities keep their newest-first order.
+      final order = {for (final (i, r) in rows.indexed) r.id: i};
+      rows.sort((a, b) {
+        final byPriority = a.priority.index.compareTo(b.priority.index);
+        return byPriority != 0 ? byPriority : order[a.id]!.compareTo(order[b.id]!);
+      });
+    }
     final wide = Breakpoints.isWide(context);
 
     return Column(
@@ -83,6 +102,8 @@ class _QueueViewState extends State<QueueView> {
                     showFilters: role == UserRole.dispatcher,
                     filter: _filter,
                     onFilter: (f) => setState(() => _filter = f),
+                    sort: _sort,
+                    onSort: (s) => setState(() => _sort = s),
                   ),
                   if (rows.isEmpty)
                     const Padding(
@@ -192,7 +213,16 @@ class _Toolbar extends StatelessWidget {
   final QueueFilter filter;
   final ValueChanged<QueueFilter> onFilter;
 
-  const _Toolbar({required this.showFilters, required this.filter, required this.onFilter});
+  final QueueSort sort;
+  final ValueChanged<QueueSort> onSort;
+
+  const _Toolbar({
+    required this.showFilters,
+    required this.filter,
+    required this.onFilter,
+    required this.sort,
+    required this.onSort,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +260,21 @@ class _Toolbar extends StatelessWidget {
                   ),
               ],
             ),
-          const Text('Sorted by newest first', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+          PopupMenuButton<QueueSort>(
+            tooltip: 'Sort requests',
+            initialValue: sort,
+            onSelected: onSort,
+            itemBuilder: (_) => [for (final s in QueueSort.values) PopupMenuItem(value: s, child: Text(s.label))],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.sort, size: 16, color: AppTheme.textSecondary),
+                const SizedBox(width: 6),
+                Text('Sorted by ${sort.label.toLowerCase()}',
+                    style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -296,7 +340,7 @@ class _TableRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.borderSubtle))),
+        decoration: _rowDecoration(r),
         child: _Columns([
           Text(r.id, style: AppTheme.mono),
           Column(
@@ -336,7 +380,7 @@ class _RequestCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.borderSubtle))),
+        decoration: _rowDecoration(r),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -363,3 +407,11 @@ class _RequestCard extends StatelessWidget {
     );
   }
 }
+
+/// Urgent requests get a red edge so they stand out in the list (PRACFIELD-21).
+BoxDecoration _rowDecoration(ServiceRequest r) => BoxDecoration(
+      border: Border(
+        left: BorderSide(color: r.priority == Priority.urgent ? AppTheme.danger : Colors.transparent, width: 3),
+        bottom: const BorderSide(color: AppTheme.borderSubtle),
+      ),
+    );

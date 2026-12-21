@@ -205,6 +205,7 @@ class _Actions extends StatelessWidget {
     final note = OutlinedButton(onPressed: () => _addNote(context), child: const Text('Add note'));
     final buttons = switch (role) {
       UserRole.dispatcher => [
+          _PriorityMenu(request: request),
           note,
           FilledButton(
             onPressed: () => _pickTechnician(context),
@@ -227,6 +228,47 @@ class _Actions extends StatelessWidget {
         ],
     };
     return Wrap(spacing: 8, runSpacing: 8, children: buttons);
+  }
+}
+
+/// Dispatcher-only control to change a request's priority (PRACFIELD-21).
+class _PriorityMenu extends StatelessWidget {
+  final ServiceRequest request;
+
+  const _PriorityMenu({required this.request});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<Priority>(
+      tooltip: 'Change priority',
+      initialValue: request.priority,
+      onSelected: (p) => AppScope.read(context).setPriority(request.id, p),
+      itemBuilder: (_) => [
+        for (final p in Priority.values)
+          PopupMenuItem(
+            value: p,
+            child: Text(p.label, style: TextStyle(fontWeight: FontWeight.w600, color: p.color)),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppTheme.borderInput),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Priority: ',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
+            Text(request.priority.label,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: request.priority.color)),
+            const SizedBox(width: 2),
+            const Icon(Icons.expand_more, size: 18, color: AppTheme.textSecondary),
+          ],
+        ),
+      ),
+    );
   }
 }
 
