@@ -13,6 +13,7 @@ import '../console/parts_view.dart';
 import '../console/queue_view.dart';
 import '../console/request_detail_view.dart';
 import '../console/schedule_view.dart';
+import 'customer/customer_request_detail.dart';
 import 'customer/my_requests_view.dart';
 import 'customer/report_fault_screen.dart';
 
@@ -36,7 +37,10 @@ class MobileShell extends StatelessWidget {
     void open(String id) => context.go(AppRoutes.request(id));
     final id = requestId;
     if (id != null && app.byId(id) != null) {
-      return _DetailPage(requestId: id, onBack: () => context.go(AppRoutes.requests));
+      void back() => context.go(AppRoutes.requests);
+      return role == UserRole.customer
+          ? CustomerRequestDetail(requestId: id, onBack: back)
+          : _DetailPage(requestId: id, onBack: back);
     }
 
     final nav = role.nav;
