@@ -308,15 +308,3 @@ class _SlaBadgeState extends State<SlaBadge> {
     return Pill(label: text, foreground: state.foreground, background: state.background);
   }
 }
-
-/// "Today 14:26", "Tomorrow 09:00" or "24 Sep 14:26".
-String formatDeadline(DateTime t, DateTime now) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  final time = '${two(t.hour)}:${two(t.minute)}';
-  final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-  if (days == 0) return 'Today $time';
-  if (days == 1) return 'Tomorrow $time';
-  if (days == -1) return 'Yesterday $time';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${t.day} ${months[t.month - 1]} $time';
-}

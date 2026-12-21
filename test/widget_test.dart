@@ -117,4 +117,13 @@ void main() {
     expect(Validators.email('not-an-email'), isNotNull);
     expect(Validators.email('a.sohail@meridian.co'), isNull);
   });
+
+  test('dispatcher schedules a visit; it is stored and recorded', () {
+    final state = AppState()..signIn(UserRole.dispatcher);
+    final when = DateTime.now().add(const Duration(days: 2));
+    state.schedule('SR-4820', when);
+    final r = state.byId('SR-4820')!;
+    expect(r.scheduledFor, when);
+    expect(r.timeline.last.title, startsWith('Visit scheduled for'));
+  });
 }

@@ -107,6 +107,18 @@ String formatDuration(Duration d) {
   return '${m}m';
 }
 
+/// "Today 14:26", "Tomorrow 09:00" or "24 Sep 14:26".
+String formatDeadline(DateTime t, DateTime now) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = '${two(t.hour)}:${two(t.minute)}';
+  final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  if (days == 0) return 'Today $time';
+  if (days == 1) return 'Tomorrow $time';
+  if (days == -1) return 'Yesterday $time';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${t.day} ${months[t.month - 1]} $time';
+}
+
 /// The color of the dot on an activity timeline entry.
 enum ActivityKind { created, escalated, note, assigned, statusChange, waiting }
 
@@ -217,6 +229,9 @@ class ServiceRequest {
 
   /// When the SLA is breached, or null when the request has no SLA.
   final DateTime? slaDue;
+
+  /// When the technician's visit is booked (PRACFIELD-19), or null.
+  final DateTime? scheduledFor;
   final List<Attachment> attachments;
   final List<Activity> activity;
 
@@ -235,6 +250,7 @@ class ServiceRequest {
     required this.raisedFull,
     this.technician,
     this.slaDue,
+    this.scheduledFor,
     this.attachments = const [],
     this.activity = const [],
   });
@@ -267,6 +283,7 @@ class ServiceRequest {
     RequestStatus? status,
     String? technician,
     List<Activity>? activity,
+    DateTime? scheduledFor,
   }) {
     return ServiceRequest(
       id: id,
@@ -283,6 +300,7 @@ class ServiceRequest {
       raisedFull: raisedFull,
       technician: technician ?? this.technician,
       slaDue: slaDue,
+      scheduledFor: scheduledFor ?? this.scheduledFor,
       attachments: attachments,
       activity: activity ?? this.activity,
     );
@@ -298,6 +316,9 @@ const _owen = Contact('Owen Price', 'Store Manager', '+44 7700 900794', 'o.price
 /// SLA deadlines in the sample data are relative to app start, so the demo
 /// always shows a mix of on-track, at-risk and overdue requests.
 final _now = DateTime.now();
+
+/// [days] from today at [hour]:[minute].
+DateTime _at(int days, int hour, int minute) => DateTime(_now.year, _now.month, _now.day + days, hour, minute);
 
 /// Sample data standing in for a backend, newest first.
 final sampleRequests = <ServiceRequest>[
@@ -377,6 +398,7 @@ final sampleRequests = <ServiceRequest>[
     raised: 'raised 06:30',
     raisedFull: 'Raised 22 Sep 2026, 06:30 by Ade Mensah',
     slaDue: _now.subtract(const Duration(minutes: 25)),
+    scheduledFor: _at(0, 14, 0),
   ),
   ServiceRequest(
     id: 'SR-4815',
@@ -393,6 +415,7 @@ final sampleRequests = <ServiceRequest>[
     raised: 'raised yesterday',
     raisedFull: 'Raised 21 Sep 2026, 16:05 by Lena Fischer',
     slaDue: _now.add(const Duration(hours: 6, minutes: 30)),
+    scheduledFor: _at(0, 9, 30),
   ),
   ServiceRequest(
     id: 'SR-4811',
@@ -409,6 +432,7 @@ final sampleRequests = <ServiceRequest>[
     raised: 'raised yesterday',
     raisedFull: 'Raised 21 Sep 2026, 11:20 by Owen Price',
     slaDue: _now.add(const Duration(hours: 19)),
+    scheduledFor: _at(1, 10, 0),
   ),
   const ServiceRequest(
     id: 'SR-4807',

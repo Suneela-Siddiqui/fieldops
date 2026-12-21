@@ -113,6 +113,7 @@ class _SummaryCard extends StatelessWidget {
             'Site': r.site,
             'Technician': r.technician ?? 'Unassigned',
             if (r.slaDue != null) 'SLA deadline': formatDeadline(r.slaDue!, DateTime.now()),
+            'Visit': r.scheduledFor == null ? 'Not scheduled' : formatDeadline(r.scheduledFor!, DateTime.now()),
           }),
           const SizedBox(height: 20),
           const Eyebrow('Problem description'),
@@ -171,6 +172,37 @@ class _Actions extends StatelessWidget {
     if (note != null && note.isNotEmpty) app.addNote(request.id, note);
   }
 
+  /// Date then time picker; past times are rejected (PRACFIELD-19).
+  Future<void> _schedule(BuildContext context) async {
+    final app = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final now = DateTime.now();
+    final start = request.scheduledFor ?? now.add(const Duration(hours: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: start.isBefore(now) ? now : start,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 60)),
+      helpText: 'Visit date',
+    );
+    if (date == null || !context.mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(start),
+      helpText: 'Arrival time',
+    );
+    if (time == null) return;
+    final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (when.isBefore(now)) {
+      messenger.showSnackBar(const SnackBar(content: Text('Pick a time in the future.')));
+      return;
+    }
+    app.schedule(request.id, when);
+    messenger.showSnackBar(
+      SnackBar(content: Text('Visit booked for ${formatDeadline(when, now)}. ${request.contact.name} was notified.')),
+    );
+  }
+
   Future<void> _pickTechnician(BuildContext context) async {
     final app = AppScope.read(context);
     final tech = await showModalBottomSheet<Technician>(
@@ -211,6 +243,11 @@ class _Actions extends StatelessWidget {
             onPressed: () => _pickTechnician(context),
             child: Text(request.isUnassigned ? 'Assign technician' : 'Reassign'),
           ),
+          if (!request.isUnassigned && request.status.isOpen)
+            OutlinedButton(
+              onPressed: () => _schedule(context),
+              child: Text(request.scheduledFor == null ? 'Schedule visit' : 'Reschedule'),
+            ),
         ],
       UserRole.customer => [note],
       UserRole.technician => [

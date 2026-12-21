@@ -351,7 +351,7 @@ class _TableRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               const SizedBox(height: 3),
-              Text(r.meta, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+              Text(_metaLine(r), style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
             ],
           ),
           Text(r.customer, maxLines: 1, overflow: TextOverflow.ellipsis, style: cell),
@@ -406,7 +406,7 @@ class _RequestCard extends StatelessWidget {
             Text(r.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(
-              '${r.customer} · ${r.technician ?? 'Unassigned'} · ${r.raised}',
+              '${r.customer} · ${r.technician ?? 'Unassigned'} · ${_metaLine(r)}',
               style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
           ],
@@ -423,3 +423,8 @@ BoxDecoration _rowDecoration(ServiceRequest r) => BoxDecoration(
         bottom: const BorderSide(color: AppTheme.borderSubtle),
       ),
     );
+
+/// "RTU-04 · raised 08:12", plus the booked visit when there is one.
+String _metaLine(ServiceRequest r) => r.scheduledFor == null || !r.status.isOpen
+    ? r.meta
+    : '${r.meta} · visit ${formatDeadline(r.scheduledFor!, DateTime.now())}';

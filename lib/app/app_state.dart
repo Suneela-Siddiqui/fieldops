@@ -128,6 +128,22 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-19: book the assigned technician's visit. The customer
+  /// notification is simulated with a timeline entry until there is a backend.
+  void schedule(String id, DateTime when) {
+    _update(id, (r) {
+      final label = formatDeadline(when, DateTime.now());
+      return r.copyWith(
+        scheduledFor: when,
+        activity: [
+          ...r.timeline,
+          Activity(ActivityKind.assigned, 'Visit scheduled for $label',
+              '${r.technician ?? 'The technician'} will attend. ${r.contact.name} was notified by email.', 'Just now'),
+        ],
+      );
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       final history = [
