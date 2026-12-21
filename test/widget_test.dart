@@ -176,4 +176,16 @@ void main() {
     state.setStatus('SR-4818', RequestStatus.resolved);
     expect(state.byId('SR-4818')!.status, RequestStatus.resolved);
   });
+
+  test('parts used: add, top up, change quantity and remove', () {
+    final state = AppState()..signIn(UserRole.technician);
+    state.startJob('SR-4818');
+    state.addPart('SR-4818', 'Pressure relief valve', 1);
+    state.addPart('SR-4818', 'pressure relief valve', 1);
+    expect(state.byId('SR-4818')!.parts.single.quantity, 2);
+    state.setPartQuantity('SR-4818', 'Pressure relief valve', 3);
+    expect(state.byId('SR-4818')!.parts.single.quantity, 3);
+    state.setPartQuantity('SR-4818', 'Pressure relief valve', 0);
+    expect(state.byId('SR-4818')!.parts, isEmpty);
+  });
 }

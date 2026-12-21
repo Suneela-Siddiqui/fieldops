@@ -169,6 +169,14 @@ class ChecklistItem {
   const ChecklistItem(this.label, {this.required = true});
 }
 
+/// A part fitted during the job (PRACFIELD-28).
+class PartUsed {
+  final String name;
+  final int quantity;
+
+  const PartUsed(this.name, this.quantity);
+}
+
 class Activity {
   final ActivityKind kind;
   final String title;
@@ -277,6 +285,9 @@ class ServiceRequest {
 
   /// Labels of the checklist items the technician has ticked (PRACFIELD-27).
   final Set<String> checksDone;
+
+  /// Parts fitted so far; editable until the job is resolved.
+  final List<PartUsed> parts;
   final List<Attachment> attachments;
   final List<Activity> activity;
 
@@ -299,6 +310,7 @@ class ServiceRequest {
     this.startedAt,
     this.diagnosis,
     this.checksDone = const {},
+    this.parts = const [],
     this.attachments = const [],
     this.activity = const [],
   });
@@ -342,6 +354,7 @@ class ServiceRequest {
     DateTime? startedAt,
     String? diagnosis,
     Set<String>? checksDone,
+    List<PartUsed>? parts,
   }) {
     return ServiceRequest(
       id: id,
@@ -362,6 +375,7 @@ class ServiceRequest {
       startedAt: startedAt ?? this.startedAt,
       diagnosis: diagnosis ?? this.diagnosis,
       checksDone: checksDone ?? this.checksDone,
+      parts: parts ?? this.parts,
       attachments: attachments,
       activity: activity ?? this.activity,
     );
@@ -479,6 +493,7 @@ final sampleRequests = <ServiceRequest>[
     scheduledFor: _at(0, 9, 30),
     startedAt: _at(0, 9, 42),
     diagnosis: 'Latch solenoid not engaging; coil reads open circuit. Replacement solenoid needed.',
+    parts: const [PartUsed('Latch solenoid 24V', 1)],
   ),
   ServiceRequest(
     id: 'SR-4811',
