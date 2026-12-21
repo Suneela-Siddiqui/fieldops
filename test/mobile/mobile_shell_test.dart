@@ -1,0 +1,54 @@
+import 'package:fieldops_app/app/app_state.dart';
+import 'package:fieldops_app/models/service_request.dart';
+import 'package:fieldops_app/models/user_role.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  setUpAll(loadFonts);
+
+  testWidgets('customers get the phone app with their requests and a bottom bar', (tester) async {
+    final state = AppState()..signIn(UserRole.customer);
+    await pumpMobile(tester, state);
+
+    expect(find.text('My requests'), findsWidgets);
+    final open = state.visibleRequests.where((r) => r.status.isOpen).length;
+    expect(find.text('Meridian Ltd · $open open'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    await tester.tap(find.text('Equipment'));
+    await tester.pumpAndSettle();
+    expect(find.text('My equipment'), findsOneWidget);
+  });
+
+  testWidgets('technicians get the phone app with their jobs', (tester) async {
+    final state = AppState()..signIn(UserRole.technician);
+    await pumpMobile(tester, state);
+
+    expect(find.text('My jobs'), findsOneWidget);
+    expect(find.text('JO'), findsOneWidget);
+  });
+
+  testWidgets('dispatchers keep the console on a phone', (tester) async {
+    final state = AppState()..signIn(UserRole.dispatcher);
+    await pumpMobile(tester, state);
+
+    expect(find.text('Queue'), findsWidgets);
+    expect(find.byIcon(Icons.add), findsOneWidget);
+  });
+
+  testWidgets('sign out from the account sheet', (tester) async {
+    final state = AppState()..signIn(UserRole.customer);
+    await pumpMobile(tester, state);
+
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Priya Raman'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(state.signedIn, isFalse);
+  });
+}

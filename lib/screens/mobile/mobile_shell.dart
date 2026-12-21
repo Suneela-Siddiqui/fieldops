@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../app/app_state.dart';
+import '../../app/router.dart';
+import '../../models/service_request.dart';
+import '../../models/user_role.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../console/console_shell.dart';
+import '../console/equipment_view.dart';
+import '../console/invoices_view.dart';
+import '../console/parts_view.dart';
+import '../console/queue_view.dart';
+import '../console/request_detail_view.dart';
+import '../console/schedule_view.dart';
+import '../create_request_screen.dart';
+
+/// The Android and iOS app for customers and technicians (PRACFIELD-38).
+///
+/// A large page title with the account avatar, the page, and a bottom
+/// navigation bar with the role's sections. Dispatchers work from the
+/// console, which already adapts to a phone, so they get [ConsoleShell].
+class MobileShell extends StatelessWidget {
+  final Section section;
+  final String? requestId;
+
+  const MobileShell({super.key, required this.section, this.requestId});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final role = app.role;
+    if (role == UserRole.dispatcher) return ConsoleShell(section: section, requestId: requestId);
+
+    void open(String id) => context.go(AppRoutes.request(id));
+    final id = requestId;
+    if (id != null && app.byId(id) != null) {
+      return _DetailPage(requestId: id, onBack: () => context.go(AppRoutes.requests));
+    }
+
+    final nav = role.nav;
+    final current = nav.any((n) => n.section == section) ? section : Section.queue;
+    final (title, subtitle) = switch (current) {
+      Section.queue => role == UserRole.customer
+          ? (
+              'My requests',
+              '${AppState.demoCustomer} · ${app.visibleRequests.where((r) => r.status.isOpen).length} open'
+            )
+          : ('My jobs', '${app.visibleRequests.length} assigned to you'),
+      _ => (nav.firstWhere((n) => n.section == current).label, null),
+    };
+
+    final Widget page = switch (current) {
+      Section.queue => QueueView(query: app.query, onQueryChanged: app.setQuery, onOpen: open),
+      Section.schedule => ScheduleView(onOpen: open),
+      Section.equipment => EquipmentView(
+          onOpen: open,
+          onReport: (equipment) =>
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => CreateRequestScreen(equipment: equipment)))),
+      Section.invoices => InvoicesView(onOpen: open),
+      Section.parts => PartsView(onOpen: open),
+      _ => const SizedBox.shrink(),
+    };
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MobileHeader(title: title, subtitle: subtitle),
+            Expanded(
+              child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), child: page),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: nav.indexWhere((n) => n.section == current),
+        onDestinationSelected: (i) => context.go(AppRoutes.section(nav[i].section)),
+        destinations: [
+          for (final n in nav) NavigationDestination(icon: Icon(mobileIconFor(n.section)), label: n.shortLabel),
+        ],
+      ),
+    );
+  }
+}
+
+IconData mobileIconFor(Section s) => switch (s) {
+      Section.queue => Icons.inbox_outlined,
+      Section.schedule => Icons.today_outlined,
+      Section.equipment => Icons.precision_manufacturing_outlined,
+      Section.invoices => Icons.receipt_long_outlined,
+      Section.parts => Icons.inventory_2_outlined,
+      _ => Icons.circle_outlined,
+    };
+
+/// Large page title from the phone designs, with the account avatar on the
+/// right. Tapping the avatar opens the account sheet.
+class MobileHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+
+  const MobileHeader({super.key, required this.title, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    final (_, initials) = AppScope.of(context).role.demoUser;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 20, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -1, height: 1.15)),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(subtitle!, style: const TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+                ],
+              ],
+            ),
+          ),
+          Tooltip(
+            message: 'Account',
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => showAccountSheet(context),
+              child: InitialsAvatar(initials, size: 40),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Who is signed in, a demo role switch, and Sign out.
+Future<void> showAccountSheet(BuildContext context) {
+  final app = AppScope.read(context);
+  final (name, initials) = app.role.demoUser;
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppTheme.surfaceCard,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                InitialsAvatar(initials, size: 44),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(app.role == UserRole.customer ? AppState.demoCustomer : 'HVAC engineer',
+                        style: const TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            const Eyebrow('Demo: view as'),
+            const SizedBox(height: 8),
+            ChoiceRow<UserRole>(
+              values: UserRole.values,
+              selected: app.role,
+              label: (r) => r.short,
+              onSelected: (r) {
+                Navigator.of(sheet).pop();
+                app.switchRole(r);
+                context.go(AppRoutes.requests);
+              },
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton(
+              onPressed: () {
+                Navigator.of(sheet).pop();
+                app.signOut();
+              },
+              child: const Text('Sign out'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DetailPage extends StatelessWidget {
+  final String requestId;
+  final VoidCallback onBack;
+
+  const _DetailPage({required this.requestId, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: BackButton(onPressed: onBack),
+        title: Text(requestId, style: AppTheme.mono.copyWith(fontSize: 16, color: AppTheme.textPrimary)),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: RequestDetailView(requestId: requestId, onBack: onBack),
+      ),
+    );
+  }
+}

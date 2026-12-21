@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../screens/auth/auth_screen.dart';
 import '../screens/console/console_shell.dart';
+import '../screens/mobile/mobile_shell.dart';
 import 'app_state.dart';
 
 /// URLs for every page (PRACFIELD-30), so the web app supports bookmarks,
@@ -28,10 +29,16 @@ class AppRoutes {
   static const _authPaths = {signIn, register, resetPassword};
 }
 
-GoRouter buildRouter(AppState state) {
+/// With [mobile] (the Android and iOS app), customers and technicians get
+/// the phone app ([MobileShell]); otherwise everyone gets the console.
+GoRouter buildRouter(AppState state, {bool mobile = false}) {
   // Web swaps pages instantly like a website; phones keep the platform slide.
   Page<void> page(GoRouterState s, Widget child) =>
       kIsWeb ? NoTransitionPage(key: s.pageKey, child: child) : MaterialPage(key: s.pageKey, child: child);
+
+  Widget shell(Section section, [String? requestId]) => mobile
+      ? MobileShell(section: section, requestId: requestId)
+      : ConsoleShell(section: section, requestId: requestId);
 
   return GoRouter(
     initialLocation: AppRoutes.requests,
@@ -63,11 +70,11 @@ GoRouter buildRouter(AppState state) {
       ),
       GoRoute(
         path: AppRoutes.requests,
-        pageBuilder: (_, s) => page(s, const ConsoleShell(section: Section.queue)),
+        pageBuilder: (_, s) => page(s, shell(Section.queue)),
         routes: [
           GoRoute(
             path: ':id',
-            pageBuilder: (_, s) => page(s, ConsoleShell(section: Section.queue, requestId: s.pathParameters['id'])),
+            pageBuilder: (_, s) => page(s, shell(Section.queue, s.pathParameters['id'])),
           ),
         ],
       ),
@@ -78,7 +85,7 @@ GoRouter buildRouter(AppState state) {
           final known = Section.values.any((x) => x.name == name && x != Section.queue);
           return known ? null : AppRoutes.requests;
         },
-        pageBuilder: (_, s) => page(s, ConsoleShell(section: Section.values.byName(s.pathParameters['section']!))),
+        pageBuilder: (_, s) => page(s, shell(Section.values.byName(s.pathParameters['section']!))),
       ),
     ],
   );

@@ -58,6 +58,13 @@ extension UserRoleX on UserRole {
         UserRole.technician => ('My jobs', 'Assigned to you for today and tomorrow'),
       };
 
+  /// The demo account each role signs in as, shown on the phone app.
+  (String, String) get demoUser => switch (this) {
+        UserRole.dispatcher => ('A. Sohail', 'AS'),
+        UserRole.customer => ('Priya Raman', 'PR'),
+        UserRole.technician => ('Joseph Okafor', 'JO'),
+      };
+
   String get backLabel => switch (this) {
         UserRole.dispatcher => 'queue',
         UserRole.customer => 'my requests',
