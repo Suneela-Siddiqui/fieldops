@@ -76,25 +76,31 @@ class AppState extends ChangeNotifier {
     required RequestCategory category,
     required String description,
     required int photoCount,
+    Equipment? equipment,
+    String site = 'Meridian House',
+    Priority priority = Priority.normal,
+    List<String> photoNames = const [],
   }) {
     final id = 'SR-${_nextId++}';
     final tag = 'EQ-${_nextId - 4800}';
+    final photos = photoNames.isNotEmpty ? photoNames : [for (var i = 0; i < photoCount; i++) 'IMG_${5100 + i}.jpg'];
+    photoCount = photos.length;
     final request = ServiceRequest(
       id: id,
       title: description.isEmpty ? '$equipmentName needs attention' : _firstSentence(description),
       description: description.isEmpty ? 'No description given.' : description,
       category: category,
-      equipment: Equipment(tag: tag, name: equipmentName),
+      equipment: equipment ?? Equipment(tag: tag, name: equipmentName),
       customer: demoCustomer,
-      site: 'Meridian House',
+      site: site,
       contact: const Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co'),
-      priority: Priority.normal,
+      priority: priority,
       status: RequestStatus.newRequest,
-      slaDue: DateTime.now().add(Priority.normal.slaWindow),
+      slaDue: DateTime.now().add(priority.slaWindow),
       raised: 'raised just now',
       raisedFull: 'Raised just now by Priya Raman',
       attachments: [
-        for (var i = 0; i < photoCount; i++) Attachment('IMG_${5100 + i}.jpg', 'photo ${i + 1}'),
+        for (final (i, name) in photos.indexed) Attachment(name, 'photo ${i + 1}'),
       ],
       activity: [
         Activity(

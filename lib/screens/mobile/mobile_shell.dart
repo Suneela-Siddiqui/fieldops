@@ -13,8 +13,8 @@ import '../console/parts_view.dart';
 import '../console/queue_view.dart';
 import '../console/request_detail_view.dart';
 import '../console/schedule_view.dart';
-import '../create_request_screen.dart';
 import 'customer/my_requests_view.dart';
+import 'customer/report_fault_screen.dart';
 
 /// The Android and iOS app for customers and technicians (PRACFIELD-38).
 ///
@@ -98,7 +98,7 @@ class MobileShell extends StatelessWidget {
 
 /// Starts the Report a fault flow, optionally for one piece of equipment.
 void reportFault(BuildContext context, [String? equipment]) {
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => CreateRequestScreen(equipment: equipment)));
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReportFaultScreen(equipmentTag: equipment)));
 }
 
 IconData mobileIconFor(Section s) => switch (s) {
