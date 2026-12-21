@@ -32,6 +32,12 @@ console in the browser and a thumb-friendly layout on a phone.
 - Inline validation and a password strength meter on the auth forms (PRACFIELD-29)
 - A URL for every page, so links can be bookmarked and shared and Back works (PRACFIELD-30)
 
+**Sprint 4: Technician workflow (web)**
+- Start a job; the start time is recorded and dispatch sees it In progress (PRACFIELD-25)
+- Job sheet: record and edit the diagnosis (PRACFIELD-26)
+- Per-category service checklist; required items gate Mark resolved (PRACFIELD-27)
+- Record parts used with quantities (PRACFIELD-28)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
