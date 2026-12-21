@@ -18,6 +18,16 @@ void main() {
     expect(find.text('Meridian Ltd · $open open'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
+    // PRACFIELD-41: tabs filter the list.
+    expect(find.text('SR-4821'), findsOneWidget);
+    await tester.tap(find.textContaining('Resolved '));
+    await tester.pumpAndSettle();
+    expect(find.text('SR-4821'), findsNothing);
+    for (final r in state.visibleRequests.where((r) => !r.status.isOpen)) {
+      expect(find.text(r.id), findsOneWidget);
+    }
+    expect(find.text('Report a fault'), findsOneWidget);
+
     await tester.tap(find.text('Equipment'));
     await tester.pumpAndSettle();
     expect(find.text('My equipment'), findsOneWidget);
