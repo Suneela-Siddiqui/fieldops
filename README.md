@@ -46,6 +46,12 @@ console in the browser and a thumb-friendly layout on a phone.
 - Invoices: one invoice per resolved request with VAT, balance due and Pay (PRACFIELD-35)
 - Parts: jobs on parts hold and parts fitted across a technician's jobs (PRACFIELD-36)
 
+**Sprint 6: Mobile app foundations (Android + iOS)**
+- App id `com.fieldops.app`, "FieldOps" name and launcher icon on both platforms (PRACFIELD-37)
+- Phone app for customers and technicians: large title, account sheet, bottom bar; dispatchers keep the console (PRACFIELD-38)
+- Customer sign in with Face ID / fingerprint button, create account, reset password with resend countdown (PRACFIELD-39)
+- Technician sign in with engineer ID (PRACFIELD-40)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
@@ -79,6 +85,8 @@ lib/
   widgets/common.dart          Shared pieces: pills, cards, fields, breakpoints
   screens/auth/                Sign in, register, reset password
   screens/console/             Shell (sidebar / bottom bar), queue, request detail and one view per page
+  screens/mobile/              The Android / iOS phone app for customers and technicians
+  app/platform.dart            Decides when to show the phone app
   screens/create_request_screen.dart, attach_photos_screen.dart
 assets/fonts/                  Plus Jakarta Sans and IBM Plex Mono (SIL OFL), bundled
 ```
@@ -90,7 +98,8 @@ Requires Flutter 3.27 or newer.
 ```
 flutter pub get
 flutter run -d chrome      # web
-flutter run                # a connected Android or iOS device / simulator
+flutter run                # a connected Android or iOS device / simulator (phone app)
+flutter run -d chrome --dart-define=FIELDOPS_MOBILE=true   # the phone app in a browser
 flutter test               # widget tests at desktop and phone sizes
 flutter build web          # production web build in build/web
 ```
