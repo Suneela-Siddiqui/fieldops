@@ -54,13 +54,17 @@ class PartsView extends StatelessWidget {
                 const Text('No jobs are on parts hold.', style: muted)
               else
                 for (final r in onHold)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.pause_circle_outline, color: AppTheme.warning),
-                    title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text('${r.id} · ${r.customer} · ${r.site}', style: muted),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => onOpen(r.id),
+                  // Transparent Material so the tap ripple shows on the card.
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.pause_circle_outline, color: AppTheme.warning),
+                      title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text('${r.id} · ${r.customer} · ${r.site}', style: muted),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => onOpen(r.id),
+                    ),
                   ),
             ],
           ),
@@ -84,8 +88,8 @@ class PartsView extends StatelessWidget {
                           width: 36,
                           height: 36,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                              color: AppTheme.accentTint, borderRadius: BorderRadius.circular(10)),
+                          decoration:
+                              BoxDecoration(color: AppTheme.accentTint, borderRadius: BorderRadius.circular(10)),
                           child: Text('×${p.quantity}',
                               style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.accent)),
                         ),
@@ -102,8 +106,7 @@ class PartsView extends StatelessWidget {
                         Wrap(
                           spacing: 4,
                           children: [
-                            for (final id in p.requestIds)
-                              TextButton(onPressed: () => onOpen(id), child: Text(id)),
+                            for (final id in p.requestIds) TextButton(onPressed: () => onOpen(id), child: Text(id)),
                           ],
                         ),
                       ],
