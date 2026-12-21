@@ -5,3 +5,38 @@ build/
 .flutter-plugins-dependencies
 *.iml
 .idea/
+
+# macOS
+.DS_Store
+
+# Flutter / Dart
+.pub-cache/
+.pub/
+**/doc/api/
+*.log
+
+# Android
+android/local.properties
+android/.gradle/
+android/key.properties
+android/app/google-services.json
+**/*.jks
+**/*.keystore
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/captures/
+android/gradlew
+android/gradlew.bat
+android/gradle/wrapper/gradle-wrapper.jar
+GeneratedPluginRegistrant.java
+
+# iOS
+ios/Flutter/Generated.xcconfig
+ios/Pods/
+ios/.symlinks/
+ios/Runner/GoogleService-Info.plist
+
+# Env / secrets
+.env
+.env.*
