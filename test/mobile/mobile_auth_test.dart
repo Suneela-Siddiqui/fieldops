@@ -79,6 +79,6 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
     await tester.pumpAndSettle();
     expect(state.role, UserRole.technician);
-    expect(find.text('My jobs'), findsOneWidget);
+    expect(find.text('3 jobs today'), findsOneWidget);
   });
 }

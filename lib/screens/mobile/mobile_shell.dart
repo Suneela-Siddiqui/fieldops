@@ -10,12 +10,12 @@ import '../console/console_shell.dart';
 import '../console/equipment_view.dart';
 import '../console/invoices_view.dart';
 import '../console/parts_view.dart';
-import '../console/queue_view.dart';
 import '../console/request_detail_view.dart';
 import '../console/schedule_view.dart';
 import 'customer/customer_request_detail.dart';
 import 'customer/my_requests_view.dart';
 import 'customer/report_fault_screen.dart';
+import 'technician/todays_jobs_view.dart';
 
 /// The Android and iOS app for customers and technicians (PRACFIELD-38).
 ///
@@ -51,14 +51,15 @@ class MobileShell extends StatelessWidget {
               'My requests',
               '${AppState.demoCustomer} · ${app.visibleRequests.where((r) => r.status.isOpen).length} open'
             )
-          : ('My jobs', '${app.visibleRequests.length} assigned to you'),
+          : (
+              '${app.visibleRequests.length} jobs today',
+              _longDate(DateTime.now()),
+            ),
       _ => (nav.firstWhere((n) => n.section == current).label, null),
     };
 
     final Widget page = switch (current) {
-      Section.queue => role == UserRole.customer
-          ? MyRequestsView(onOpen: open)
-          : QueueView(query: app.query, onQueryChanged: app.setQuery, onOpen: open),
+      Section.queue => role == UserRole.customer ? MyRequestsView(onOpen: open) : TodaysJobsView(onOpen: open),
       Section.schedule => ScheduleView(onOpen: open),
       Section.equipment => EquipmentView(onOpen: open, onReport: (equipment) => reportFault(context, equipment)),
       Section.invoices => InvoicesView(onOpen: open),
@@ -232,4 +233,13 @@ class _DetailPage extends StatelessWidget {
       ),
     );
   }
+}
+
+String _longDate(DateTime d) {
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June', //
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}';
 }

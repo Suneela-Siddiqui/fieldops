@@ -37,8 +37,18 @@ void main() {
     final state = AppState()..signIn(UserRole.technician);
     await pumpMobile(tester, state);
 
-    expect(find.text('My jobs'), findsOneWidget);
+    expect(find.text('3 jobs today'), findsOneWidget);
     expect(find.text('JO'), findsOneWidget);
+
+    // PRACFIELD-45: booked visit first and marked Next, finished jobs last.
+    expect(find.text('Next'), findsWidgets);
+    expect(find.text('14:00'), findsWidgets);
+    expect(find.text('Parts hold'), findsOneWidget);
+    expect(find.text('Done'), findsWidgets);
+    expect(find.text('Open job'), findsNWidgets(2));
+    final top = tester.getTopLeft(find.text('SR-4818')).dy;
+    expect(top, lessThan(tester.getTopLeft(find.text('SR-4807')).dy));
+    expect(tester.getTopLeft(find.text('SR-4807')).dy, lessThan(tester.getTopLeft(find.text('SR-4796')).dy));
   });
 
   testWidgets('dispatchers keep the console on a phone', (tester) async {
