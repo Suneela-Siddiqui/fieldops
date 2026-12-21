@@ -371,6 +371,7 @@ class ServiceRequest {
     String? diagnosis,
     Set<String>? checksDone,
     List<PartUsed>? parts,
+    List<Attachment>? attachments,
   }) {
     return ServiceRequest(
       id: id,
@@ -392,7 +393,7 @@ class ServiceRequest {
       diagnosis: diagnosis ?? this.diagnosis,
       checksDone: checksDone ?? this.checksDone,
       parts: parts ?? this.parts,
-      attachments: attachments,
+      attachments: attachments ?? this.attachments,
       activity: activity ?? this.activity,
     );
   }
