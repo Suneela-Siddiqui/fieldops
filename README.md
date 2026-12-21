@@ -58,6 +58,11 @@ console in the browser and a thumb-friendly layout on a phone.
 - Photo uploads with progress, a failed upload you can retry, up to 6 photos (PRACFIELD-43)
 - Request detail: engineer with Call, key facts, progress tracker, notes to the engineer (PRACFIELD-44)
 
+**Sprint 8: Technician app (Android + iOS)**
+- Today's jobs in visit order with Next / Parts hold / Done, Navigate and Open job (PRACFIELD-45)
+- Job detail: site access notes, reported problem, photos, equipment history, evidence (camera, serial check, parts), job sheet, Start work (PRACFIELD-46)
+- Close the job: outcome, what was done, after photos, customer signature (PRACFIELD-47)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
