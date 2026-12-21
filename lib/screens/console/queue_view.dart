@@ -147,7 +147,7 @@ class _QueueViewState extends State<QueueView> {
         ],
       UserRole.technician => [
           _Stat('Open jobs', open.length, 'Assigned to you', AppTheme.accent),
-          _Stat('On site', count((r) => r.status == RequestStatus.onSite), 'Clock is running', AppTheme.textPrimary),
+          _Stat('In progress', count((r) => r.status == RequestStatus.onSite), 'Started on site', AppTheme.textPrimary),
           _Stat('Parts waiting', count((r) => r.status == RequestStatus.partsHold), 'Blocked on a delivery',
               AppTheme.warning),
         ],

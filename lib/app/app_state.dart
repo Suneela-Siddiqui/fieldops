@@ -156,6 +156,24 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-25: the technician starts work; the start time is recorded
+  /// and the dispatcher sees the job move to In progress.
+  void startJob(String id, {DateTime? at}) {
+    final when = at ?? DateTime.now();
+    _update(id, (r) {
+      final resuming = r.startedAt != null;
+      return r.copyWith(
+        status: RequestStatus.onSite,
+        startedAt: r.startedAt ?? when,
+        activity: [
+          ...r.timeline,
+          Activity(ActivityKind.statusChange, resuming ? 'Job resumed' : 'Job started',
+              '$demoTechnician ${resuming ? 'resumed' : 'started'} work on site.', formatDeadline(when, when)),
+        ],
+      );
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       final history = [
