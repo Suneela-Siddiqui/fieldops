@@ -10,11 +10,11 @@ import '../console/console_shell.dart';
 import '../console/equipment_view.dart';
 import '../console/invoices_view.dart';
 import '../console/parts_view.dart';
-import '../console/request_detail_view.dart';
 import '../console/schedule_view.dart';
 import 'customer/customer_request_detail.dart';
 import 'customer/my_requests_view.dart';
 import 'customer/report_fault_screen.dart';
+import 'technician/job_detail_screen.dart';
 import 'technician/todays_jobs_view.dart';
 
 /// The Android and iOS app for customers and technicians (PRACFIELD-38).
@@ -40,7 +40,7 @@ class MobileShell extends StatelessWidget {
       void back() => context.go(AppRoutes.requests);
       return role == UserRole.customer
           ? CustomerRequestDetail(requestId: id, onBack: back)
-          : _DetailPage(requestId: id, onBack: back);
+          : JobDetailScreen(requestId: id, onBack: back);
     }
 
     final nav = role.nav;
@@ -212,27 +212,6 @@ Future<void> showAccountSheet(BuildContext context) {
       ),
     ),
   );
-}
-
-class _DetailPage extends StatelessWidget {
-  final String requestId;
-  final VoidCallback onBack;
-
-  const _DetailPage({required this.requestId, required this.onBack});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: onBack),
-        title: Text(requestId, style: AppTheme.mono.copyWith(fontSize: 16, color: AppTheme.textPrimary)),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: RequestDetailView(requestId: requestId, onBack: onBack),
-      ),
-    );
-  }
 }
 
 String _longDate(DateTime d) {

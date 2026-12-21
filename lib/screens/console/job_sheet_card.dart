@@ -125,22 +125,26 @@ class _Checklist extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         for (final item in items)
-          CheckboxListTile(
-            value: request.checksDone.contains(item.label),
-            onChanged: editable ? (v) => AppScope.read(context).setCheck(request.id, item.label, v ?? false) : null,
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            activeColor: AppTheme.accent,
-            title: Text.rich(
-              TextSpan(
-                text: item.label,
-                children: [
-                  if (!item.required)
-                    const TextSpan(text: '  optional', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-                ],
+          // Its own Material so the tick ripple shows on the card's white.
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              value: request.checksDone.contains(item.label),
+              onChanged: editable ? (v) => AppScope.read(context).setCheck(request.id, item.label, v ?? false) : null,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: AppTheme.accent,
+              title: Text.rich(
+                TextSpan(
+                  text: item.label,
+                  children: [
+                    if (!item.required)
+                      const TextSpan(text: '  optional', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                  ],
+                ),
+                style: const TextStyle(fontSize: 14, color: AppTheme.textBody),
               ),
-              style: const TextStyle(fontSize: 14, color: AppTheme.textBody),
             ),
           ),
       ],

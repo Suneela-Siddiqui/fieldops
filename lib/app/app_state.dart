@@ -236,6 +236,20 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-46: the technician adds a photo as evidence while on the job.
+  void addEvidencePhoto(String id, String fileName) {
+    _update(id, (r) {
+      if (!r.status.isOpen) return r;
+      return r.copyWith(
+        attachments: [...r.attachments, Attachment(fileName, 'engineer photo')],
+        activity: [
+          ...r.timeline,
+          Activity(ActivityKind.note, 'Photo added', '$demoTechnician added $fileName.', 'Just now')
+        ],
+      );
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       // A job can't be resolved until its required checklist items are done.
