@@ -38,6 +38,14 @@ console in the browser and a thumb-friendly layout on a phone.
 - Per-category service checklist; required items gate Mark resolved (PRACFIELD-27)
 - Record parts used with quantities (PRACFIELD-28)
 
+**Sprint 5: Remaining web pages**
+- Technicians: skills, availability and workload for every engineer (PRACFIELD-31)
+- Customers: accounts, sites and their open requests (PRACFIELD-32)
+- Reports: open and resolved counts, SLA compliance, workload by priority, category and technician (PRACFIELD-33)
+- My equipment: the customer's equipment register with Report a fault (PRACFIELD-34)
+- Invoices: one invoice per resolved request with VAT, balance due and Pay (PRACFIELD-35)
+- Parts: jobs on parts hold and parts fitted across a technician's jobs (PRACFIELD-36)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
@@ -66,11 +74,11 @@ lib/
   main.dart                    App entry: shows sign-in or the console
   app/app_state.dart           In-memory state (session, role, requests) standing in for a backend
   app/router.dart              URLs for every page (go_router), sign-in redirect for shared links
-  models/                      ServiceRequest, statuses, priorities, roles and navigation
+  models/                      ServiceRequest, statuses, priorities, roles, navigation and billing
   theme/app_theme.dart         Design tokens and the Material theme
   widgets/common.dart          Shared pieces: pills, cards, fields, breakpoints
   screens/auth/                Sign in, register, reset password
-  screens/console/             Shell (sidebar / bottom bar), queue, request detail
+  screens/console/             Shell (sidebar / bottom bar), queue, request detail and one view per page
   screens/create_request_screen.dart, attach_photos_screen.dart
 assets/fonts/                  Plus Jakarta Sans and IBM Plex Mono (SIL OFL), bundled
 ```
