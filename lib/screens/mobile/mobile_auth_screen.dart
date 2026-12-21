@@ -183,8 +183,11 @@ class _SignIn extends StatelessWidget {
         child: Builder(
           builder: (context) => MobileFormPage(
             footer: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 _Prompt('New here?', 'Create an account', () => context.go(AppRoutes.register)),
+                const SizedBox(height: 12),
+                _Prompt('Field engineer?', 'Sign in with your ID', () => context.go(AppRoutes.engineerSignIn)),
               ],
             ),
             children: [
@@ -517,6 +520,74 @@ class _ResetState extends State<_Reset> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Technician sign in with an engineer ID (PRACFIELD-40), from the
+/// "FieldOps Technician App" design.
+class EngineerSignInScreen extends StatelessWidget {
+  const EngineerSignInScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      child: AutofillGroup(
+        child: Builder(
+          builder: (context) => MobileFormPage(
+            footer: _Prompt('Not an engineer?', 'Customer sign in', () => context.go(AppRoutes.signIn)),
+            children: [
+              const MobileBrandTile(),
+              const SizedBox(height: 16),
+              const MobileHeading('FieldOps Engineer', "Sign in with your engineer ID to load today's jobs."),
+              const SizedBox(height: 26),
+              const LabeledField(
+                label: 'Engineer ID',
+                hint: 'ENG-0000',
+                initialValue: 'ENG-2214',
+                autofillHints: [AutofillHints.username],
+                validator: Validators.engineerId,
+              ),
+              const SizedBox(height: 14),
+              const PasswordField(initialValue: 'demo-password'),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentTint,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Your role',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.accentHover)),
+                    SizedBox(height: 4),
+                    Text(
+                      'Engineer accounts see assigned jobs, parts and site notes. Queue assignment and customer '
+                      'records stay with dispatch.',
+                      style: TextStyle(fontSize: 13, height: 1.5, color: AppTheme.accentHover),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              ElevatedButton(
+                onPressed: () => _submit(context, () => AppScope.read(context).signIn(UserRole.technician)),
+                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                child: const Text('Sign in'),
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
+                  onPressed: () => context.go(AppRoutes.resetPassword),
+                  child: const Text('Forgot password?'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
