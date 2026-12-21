@@ -22,12 +22,15 @@ class AppRoutes {
   static const signIn = '/sign-in';
   static const register = '/register';
   static const resetPassword = '/reset-password';
+
+  /// Technicians sign in with their engineer ID in the phone app.
+  static const engineerSignIn = '/engineer-sign-in';
   static const requests = '/requests';
 
   static String request(String id) => '$requests/$id';
   static String section(Section s) => s == Section.queue ? requests : '/${s.name}';
 
-  static const _authPaths = {signIn, register, resetPassword};
+  static const _authPaths = {signIn, register, resetPassword, engineerSignIn};
 }
 
 /// With [mobile] (the Android and iOS app), customers and technicians get
@@ -62,6 +65,12 @@ GoRouter buildRouter(AppState state, {bool mobile = false}) {
       GoRoute(
         path: AppRoutes.signIn,
         pageBuilder: (_, s) => page(s, auth(AuthMode.login)),
+      ),
+      GoRoute(
+        path: AppRoutes.engineerSignIn,
+        // The console's sign in already has a role picker.
+        redirect: (_, __) => mobile ? null : AppRoutes.signIn,
+        pageBuilder: (_, s) => page(s, const EngineerSignInScreen()),
       ),
       GoRoute(
         path: AppRoutes.register,

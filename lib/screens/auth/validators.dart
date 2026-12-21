@@ -13,6 +13,15 @@ class Validators {
     return _email.hasMatch(v) ? null : 'Enter a valid email, like name@company.co.';
   }
 
+  static final _engineerId = RegExp(r'^ENG-\d{4}$', caseSensitive: false);
+
+  /// Engineers sign in on the phone with their ID, such as ENG-2214 (PRACFIELD-40).
+  static String? engineerId(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return 'Enter your engineer ID.';
+    return _engineerId.hasMatch(v) ? null : 'Engineer IDs look like ENG-2214.';
+  }
+
   /// Sign in only needs something typed; strength rules apply on sign-up.
   static String? password(String? value) => (value == null || value.isEmpty) ? 'Enter your password.' : null;
 

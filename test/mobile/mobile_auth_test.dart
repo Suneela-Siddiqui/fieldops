@@ -60,4 +60,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
   });
+
+  testWidgets('engineer signs in with their ID and lands on their jobs', (tester) async {
+    final state = AppState();
+    await pumpMobile(tester, state);
+
+    await tester.tap(find.text('Sign in with your ID'));
+    await tester.pumpAndSettle();
+    expect(find.text('FieldOps Engineer'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'ENG-2214'), 'ENG-22');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Engineer IDs look like ENG-2214.'), findsOneWidget);
+    expect(state.signedIn, isFalse);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'ENG-22'), 'eng-2214');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    expect(state.role, UserRole.technician);
+    expect(find.text('My jobs'), findsOneWidget);
+  });
 }
