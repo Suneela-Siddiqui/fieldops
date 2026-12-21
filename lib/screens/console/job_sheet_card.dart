@@ -5,7 +5,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 
 /// The technician's job sheet, shown once work has started: what they found
-/// (PRACFIELD-26). Read-only for dispatchers, customers and closed jobs.
+/// (PRACFIELD-26) and the service checklist (PRACFIELD-27). Read-only for dispatchers, customers and closed jobs.
 class JobSheetCard extends StatelessWidget {
   final ServiceRequest request;
   final bool editable;
@@ -33,6 +33,8 @@ class JobSheetCard extends StatelessWidget {
                     color: request.diagnosis == null ? AppTheme.textMuted : AppTheme.textBody,
                   ),
                 ),
+          const SizedBox(height: 22),
+          _Checklist(request: request, editable: editable),
         ],
       ),
     );
@@ -85,6 +87,59 @@ class _DiagnosisEditorState extends State<_DiagnosisEditor> {
             child: Text(widget.request.diagnosis == null ? 'Save diagnosis' : 'Update diagnosis'),
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _Checklist extends StatelessWidget {
+  final ServiceRequest request;
+  final bool editable;
+
+  const _Checklist({required this.request, required this.editable});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = request.category.checklist;
+    final done = items.where((c) => request.checksDone.contains(c.label)).length;
+    final missing = request.missingChecks.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Eyebrow('${request.category.label} checklist · $done of ${items.length}')),
+            if (request.status.isOpen)
+              Text(
+                missing == 0 ? 'Ready to resolve' : '$missing required left',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: missing == 0 ? AppTheme.success : AppTheme.warning,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final item in items)
+          CheckboxListTile(
+            value: request.checksDone.contains(item.label),
+            onChanged: editable ? (v) => AppScope.read(context).setCheck(request.id, item.label, v ?? false) : null,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            activeColor: AppTheme.accent,
+            title: Text.rich(
+              TextSpan(
+                text: item.label,
+                children: [
+                  if (!item.required)
+                    const TextSpan(text: '  optional', style: TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                ],
+              ),
+              style: const TextStyle(fontSize: 14, color: AppTheme.textBody),
+            ),
+          ),
       ],
     );
   }

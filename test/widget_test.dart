@@ -94,6 +94,9 @@ void main() {
     expect(state.byId('SR-4821')!.slaState(now), SlaState.atRisk); // due in 2h 14m
     expect(state.byId('SR-4818')!.slaState(now), SlaState.overdue); // 25m late
     expect(state.byId('SR-4811')!.slaState(now), SlaState.onTrack); // due in 19h
+    for (final item in RequestCategory.plumbing.checklist) {
+      state.setCheck('SR-4818', item.label, true);
+    }
     state.setStatus('SR-4818', RequestStatus.resolved);
     expect(state.byId('SR-4818')!.slaState(now), isNull);
     expect(formatDuration(const Duration(hours: 2, minutes: 14)), '2h 14m');
@@ -159,5 +162,18 @@ void main() {
     final r = state.byId('SR-4818')!;
     expect(r.diagnosis, 'Expansion vessel flat; recharged to 1 bar.');
     expect(r.timeline.last.title, 'Diagnosis updated');
+  });
+
+  test('a job cannot be resolved until the required checklist items are ticked', () {
+    final state = AppState()..signIn(UserRole.technician);
+    state.startJob('SR-4818'); // plumbing
+    state.setStatus('SR-4818', RequestStatus.resolved);
+    expect(state.byId('SR-4818')!.status, RequestStatus.onSite);
+
+    for (final item in RequestCategory.plumbing.checklist.where((c) => c.required)) {
+      state.setCheck('SR-4818', item.label, true);
+    }
+    state.setStatus('SR-4818', RequestStatus.resolved);
+    expect(state.byId('SR-4818')!.status, RequestStatus.resolved);
   });
 }
