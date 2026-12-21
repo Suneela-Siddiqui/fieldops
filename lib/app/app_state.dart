@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import '../models/billing.dart';
 import '../models/service_request.dart';
 import '../models/user_role.dart';
 
@@ -20,6 +21,7 @@ class AppState extends ChangeNotifier {
   int _nextId = 4822;
 
   String _query = '';
+  final Set<String> _paidInvoices = {};
 
   bool get signedIn => _signedIn;
 
@@ -249,6 +251,16 @@ class AppState extends ChangeNotifier {
     };
     _update(id,
         (r) => r.copyWith(activity: [...r.timeline, Activity(ActivityKind.note, '$who note added', note, 'Just now')]));
+  }
+
+  /// Invoices for the customer's resolved requests, newest first.
+  List<Invoice> get invoices => [
+        for (final r in visibleRequests)
+          if (r.status == RequestStatus.resolved) Invoice.forRequest(r, paid: _paidInvoices.contains(r.id)),
+      ];
+
+  void payInvoice(String requestId) {
+    if (_paidInvoices.add(requestId)) notifyListeners();
   }
 
   void _update(String id, ServiceRequest Function(ServiceRequest) change) {

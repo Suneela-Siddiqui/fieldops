@@ -10,6 +10,7 @@ import 'queue_view.dart';
 import 'request_detail_view.dart';
 import 'customers_view.dart';
 import 'equipment_view.dart';
+import 'invoices_view.dart';
 import 'reports_view.dart';
 import 'schedule_view.dart';
 import 'technicians_view.dart';
@@ -83,6 +84,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.customers => (navLabel, 'Accounts, sites and their requests'),
             Section.reports => (navLabel, 'How the service desk is performing right now'),
             Section.equipment => (navLabel, 'Everything registered to your account'),
+            Section.invoices => (navLabel, 'Bills for completed work'),
             _ => (navLabel, 'Coming in a later sprint'),
           };
 
@@ -95,6 +97,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.customers => CustomersView(onShowRequests: _showRequestsFor),
             Section.reports => const ReportsView(),
             Section.equipment => EquipmentView(onOpen: _open, onReport: _reportFault),
+            Section.invoices => InvoicesView(onOpen: _open),
             _ => _PlaceholderView(title: navLabel),
           };
 
