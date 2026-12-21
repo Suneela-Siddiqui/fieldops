@@ -11,6 +11,7 @@ import 'request_detail_view.dart';
 import 'customers_view.dart';
 import 'equipment_view.dart';
 import 'invoices_view.dart';
+import 'parts_view.dart';
 import 'reports_view.dart';
 import 'schedule_view.dart';
 import 'technicians_view.dart';
@@ -85,7 +86,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.reports => (navLabel, 'How the service desk is performing right now'),
             Section.equipment => (navLabel, 'Everything registered to your account'),
             Section.invoices => (navLabel, 'Bills for completed work'),
-            _ => (navLabel, 'Coming in a later sprint'),
+            Section.parts => (navLabel, 'Parts on hold and parts fitted on your jobs'),
           };
 
     final Widget page = inDetail
@@ -98,7 +99,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.reports => const ReportsView(),
             Section.equipment => EquipmentView(onOpen: _open, onReport: _reportFault),
             Section.invoices => InvoicesView(onOpen: _open),
-            _ => _PlaceholderView(title: navLabel),
+            Section.parts => PartsView(onOpen: _open),
           };
 
     final wide = Breakpoints.isWide(context);
@@ -495,39 +496,6 @@ class _SearchFieldState extends State<SearchField> {
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           borderSide: const BorderSide(color: AppTheme.borderInput),
         ),
-      ),
-    );
-  }
-}
-
-class _PlaceholderView extends StatelessWidget {
-  final String title;
-
-  const _PlaceholderView({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 56),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceCard,
-        border: Border.all(color: AppTheme.borderInput),
-        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-      ),
-      child: Column(
-        children: [
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: const Text(
-              'Not in Sprint 1 or Sprint 2. Reserved in the navigation so the role-based access model is visible.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, height: 1.55, color: AppTheme.textSecondary),
-            ),
-          ),
-        ],
       ),
     );
   }
