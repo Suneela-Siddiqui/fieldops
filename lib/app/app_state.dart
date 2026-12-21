@@ -1,0 +1,153 @@
+import 'package:flutter/widgets.dart';
+import '../models/service_request.dart';
+import '../models/user_role.dart';
+
+/// In-memory app state standing in for a backend: who is signed in, as
+/// which role, and the shared list of service requests.
+///
+/// Every screen reads it through [AppScope.of], so an assignment made by the
+/// dispatcher shows up straight away in the technician's job list.
+class AppState extends ChangeNotifier {
+  AppState({List<ServiceRequest>? requests}) : _requests = [...(requests ?? sampleRequests)];
+
+  /// The demo customer account and technician account.
+  static const demoCustomer = 'Meridian Ltd';
+  static const demoTechnician = 'J. Okafor';
+
+  bool _signedIn = false;
+  UserRole _role = UserRole.dispatcher;
+  final List<ServiceRequest> _requests;
+  int _nextId = 4822;
+
+  bool get signedIn => _signedIn;
+  UserRole get role => _role;
+
+  /// All requests, newest first.
+  List<ServiceRequest> get allRequests => List.unmodifiable(_requests);
+
+  /// The requests the current role is allowed to see.
+  List<ServiceRequest> get visibleRequests => switch (_role) {
+        UserRole.dispatcher => allRequests,
+        UserRole.customer => _requests.where((r) => r.customer == demoCustomer).toList(),
+        UserRole.technician => _requests.where((r) => r.technician == demoTechnician).toList(),
+      };
+
+  ServiceRequest? byId(String id) {
+    for (final r in _requests) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  void signIn(UserRole role) {
+    _role = role;
+    _signedIn = true;
+    notifyListeners();
+  }
+
+  void switchRole(UserRole role) {
+    if (role == _role) return;
+    _role = role;
+    notifyListeners();
+  }
+
+  void signOut() {
+    _signedIn = false;
+    notifyListeners();
+  }
+
+  /// Adds a request from the create-request flow and returns it.
+  ServiceRequest createRequest({
+    required String equipmentName,
+    required RequestCategory category,
+    required String description,
+    required int photoCount,
+  }) {
+    final id = 'SR-${_nextId++}';
+    final tag = 'EQ-${_nextId - 4800}';
+    final request = ServiceRequest(
+      id: id,
+      title: description.isEmpty ? '$equipmentName needs attention' : _firstSentence(description),
+      description: description.isEmpty ? 'No description given.' : description,
+      category: category,
+      equipment: Equipment(tag: tag, name: equipmentName),
+      customer: demoCustomer,
+      site: 'Meridian House',
+      contact: const Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co'),
+      priority: Priority.normal,
+      status: RequestStatus.newRequest,
+      raised: 'raised just now',
+      raisedFull: 'Raised just now by Priya Raman',
+      attachments: [
+        for (var i = 0; i < photoCount; i++) Attachment('IMG_${5100 + i}.jpg', 'photo ${i + 1}'),
+      ],
+      activity: [
+        Activity(
+          ActivityKind.created,
+          'Request created',
+          'Submitted from the customer app${photoCount > 0 ? ' with $photoCount photo${photoCount == 1 ? '' : 's'} attached' : ''}.',
+          'Just now',
+        ),
+      ],
+    );
+    _requests.insert(0, request);
+    notifyListeners();
+    return request;
+  }
+
+  void assign(String id, Technician tech) {
+    _update(id, (r) {
+      final history = r.timeline.where((a) => a.kind != ActivityKind.waiting).toList()
+        ..add(Activity(ActivityKind.assigned, 'Assigned to ${tech.name}', tech.note, 'Just now'));
+      return r.copyWith(
+        technician: tech.shortName,
+        status: r.status == RequestStatus.newRequest ? RequestStatus.assigned : r.status,
+        activity: history,
+      );
+    });
+  }
+
+  void setStatus(String id, RequestStatus status) {
+    _update(id, (r) {
+      final history = [
+        ...r.timeline,
+        Activity(ActivityKind.statusChange, 'Marked ${status.label.toLowerCase()}', 'Updated by $demoTechnician.',
+            'Just now'),
+      ];
+      return r.copyWith(status: status, activity: history, clearSla: status == RequestStatus.resolved);
+    });
+  }
+
+  void addNote(String id, String note) {
+    final who = switch (_role) {
+      UserRole.dispatcher => 'Dispatcher',
+      UserRole.customer => 'Customer',
+      UserRole.technician => 'Technician',
+    };
+    _update(id,
+        (r) => r.copyWith(activity: [...r.timeline, Activity(ActivityKind.note, '$who note added', note, 'Just now')]));
+  }
+
+  void _update(String id, ServiceRequest Function(ServiceRequest) change) {
+    final i = _requests.indexWhere((r) => r.id == id);
+    if (i == -1) return;
+    _requests[i] = change(_requests[i]);
+    notifyListeners();
+  }
+
+  static String _firstSentence(String text) {
+    final line = text.split(RegExp(r'[.\n]')).first.trim();
+    return line.length > 60 ? '${line.substring(0, 57)}…' : line;
+  }
+}
+
+/// Makes [AppState] available to the widget tree and rebuilds dependents
+/// when it changes.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Read without subscribing to changes (for event handlers).
+  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}

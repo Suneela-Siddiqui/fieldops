@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/service_request.dart';
 import '../theme/app_theme.dart';
-import 'request_list_screen.dart';
+import '../app/app_state.dart';
 
 /// PRACFIELD-12 — Attach Photos to Service Request.
 ///
@@ -30,6 +30,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
   final List<int> _photoIds = [1, 2];
   bool _submitted = false;
   bool _uploadFailed = false;
+  String? _createdId;
 
   void _addPhoto() {
     if (_photoIds.length >= 6) return;
@@ -45,9 +46,16 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
       setState(() => _uploadFailed = true);
       return;
     }
+    final created = AppScope.read(context).createRequest(
+      equipmentName: widget.equipment,
+      category: widget.category,
+      description: widget.description,
+      photoCount: _photoIds.length,
+    );
     setState(() {
       _uploadFailed = false;
       _submitted = true;
+      _createdId = created.id;
     });
   }
 
@@ -61,14 +69,19 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
           if (!_submitted)
             const Padding(
               padding: EdgeInsets.only(right: 20),
-              child: Center(child: Text('Step 2 of 2', style: TextStyle(fontSize: 12, color: AppTheme.accentInk))),
+              child: Center(child: Text('Step 2 of 2', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary))),
             ),
         ],
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-          child: _submitted ? _buildConfirmation() : _buildPicker(),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: _submitted ? _buildConfirmation() : _buildPicker(),
+            ),
+          ),
         ),
       ),
     );
@@ -89,7 +102,8 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
             width: double.infinity,
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFFEEBEC), borderRadius: BorderRadius.circular(AppTheme.radiusMd)),
+            decoration:
+                BoxDecoration(color: const Color(0xFFFEEBEC), borderRadius: BorderRadius.circular(AppTheme.radiusMd)),
             child: const Text('One or more photos failed to upload. Remove a photo and try again.',
                 style: TextStyle(fontSize: 13, color: AppTheme.danger)),
           ),
@@ -114,7 +128,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
                       child: Container(
                         width: 20,
                         height: 20,
-                        decoration: BoxDecoration(color: Colors.black.withOpacity(0.55), shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), shape: BoxShape.circle),
                         child: const Icon(Icons.close, color: Colors.white, size: 12),
                       ),
                     ),
@@ -150,7 +164,8 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
         Center(
           child: TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Back', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
+            child: const Text('Back',
+                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
           ),
         ),
       ],
@@ -177,7 +192,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
             children: [
               const TextSpan(text: 'Your request '),
               TextSpan(
-                text: '#REQ-1049',
+                text: _createdId ?? '',
                 style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700),
               ),
               const TextSpan(text: ' has been created.'),
@@ -189,20 +204,13 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
           decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(AppTheme.radiusPill)),
-          child: const Text('New', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.accentInk)),
+          child:
+              const Text('New', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.accentInk)),
         ),
         const Spacer(),
         ElevatedButton(
-          onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const RequestListScreen()),
-            (route) => route.isFirst,
-          ),
-          child: const Text('View my requests'),
-        ),
-        const SizedBox(height: 10),
-        TextButton(
           onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
-          child: const Text('Back to home', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
+          child: const Text('Back to requests'),
         ),
       ],
     );

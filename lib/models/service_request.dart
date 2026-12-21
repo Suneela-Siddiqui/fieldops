@@ -1,148 +1,389 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Lifecycle for a customer's service request (PRACFIELD-9 through -12).
-enum RequestStatus { newRequest, inProgress, completed }
+/// Where a request is in its life, from the customer's first report to a
+/// signed-off job.
+enum RequestStatus { newRequest, assigned, onSite, partsHold, resolved }
 
 extension RequestStatusX on RequestStatus {
-  String get label {
-    switch (this) {
-      case RequestStatus.newRequest:
-        return 'New';
-      case RequestStatus.inProgress:
-        return 'In progress';
-      case RequestStatus.completed:
-        return 'Completed';
-    }
-  }
+  String get label => switch (this) {
+        RequestStatus.newRequest => 'New',
+        RequestStatus.assigned => 'Assigned',
+        RequestStatus.onSite => 'On site',
+        RequestStatus.partsHold => 'Parts hold',
+        RequestStatus.resolved => 'Resolved',
+      };
 
-  Color get color {
-    switch (this) {
-      case RequestStatus.newRequest:
-        return AppTheme.accent;
-      case RequestStatus.inProgress:
-        return AppTheme.dispatcher;
-      case RequestStatus.completed:
-        return AppTheme.success;
-    }
-  }
+  /// Text color of the status pill.
+  Color get foreground => switch (this) {
+        RequestStatus.newRequest => AppTheme.accentHover,
+        RequestStatus.assigned => AppTheme.textBody,
+        RequestStatus.onSite => AppTheme.warning,
+        RequestStatus.partsHold => AppTheme.danger,
+        RequestStatus.resolved => AppTheme.success,
+      };
+
+  /// Fill color of the status pill.
+  Color get background => switch (this) {
+        RequestStatus.newRequest => AppTheme.accentTint,
+        RequestStatus.assigned => AppTheme.surfaceSelected,
+        RequestStatus.onSite => AppTheme.warningTint,
+        RequestStatus.partsHold => AppTheme.dangerTint,
+        RequestStatus.resolved => AppTheme.successTint,
+      };
+
+  bool get isOpen => this != RequestStatus.resolved;
+}
+
+enum Priority { urgent, high, normal, low }
+
+extension PriorityX on Priority {
+  String get label => switch (this) {
+        Priority.urgent => 'Urgent',
+        Priority.high => 'High',
+        Priority.normal => 'Normal',
+        Priority.low => 'Low',
+      };
+
+  Color get color => switch (this) {
+        Priority.urgent => AppTheme.danger,
+        Priority.high => AppTheme.warning,
+        Priority.normal => AppTheme.textBody,
+        Priority.low => AppTheme.textSecondary,
+      };
+
+  /// Urgent and high requests are the ones that can breach their SLA.
+  bool get isSlaRisk => this == Priority.urgent || this == Priority.high;
 }
 
 enum RequestCategory { hvac, plumbing, electrical }
 
 extension RequestCategoryX on RequestCategory {
-  String get label {
-    switch (this) {
-      case RequestCategory.hvac:
-        return 'HVAC';
-      case RequestCategory.plumbing:
-        return 'Plumbing';
-      case RequestCategory.electrical:
-        return 'Electrical';
-    }
-  }
+  String get label => switch (this) {
+        RequestCategory.hvac => 'HVAC',
+        RequestCategory.plumbing => 'Plumbing',
+        RequestCategory.electrical => 'Electrical',
+      };
 
-  IconData get icon {
-    switch (this) {
-      case RequestCategory.hvac:
-        return Icons.ac_unit;
-      case RequestCategory.plumbing:
-        return Icons.water_drop_outlined;
-      case RequestCategory.electrical:
-        return Icons.bolt_outlined;
-    }
-  }
-
-  Color get tint {
-    switch (this) {
-      case RequestCategory.hvac:
-        return AppTheme.accentTint;
-      case RequestCategory.plumbing:
-        return const Color(0xFFFFEFD6);
-      case RequestCategory.electrical:
-        return const Color(0xFFFFF7C2);
-    }
-  }
-
-  Color get onTint {
-    switch (this) {
-      case RequestCategory.hvac:
-        return AppTheme.accentHover;
-      case RequestCategory.plumbing:
-        return AppTheme.dispatcher;
-      case RequestCategory.electrical:
-        return const Color(0xFFB8860B);
-    }
-  }
+  IconData get icon => switch (this) {
+        RequestCategory.hvac => Icons.ac_unit,
+        RequestCategory.plumbing => Icons.water_drop_outlined,
+        RequestCategory.electrical => Icons.bolt_outlined,
+      };
 }
 
-/// A customer service request. `technicianName`/`eta` are null until a
-/// dispatcher assigns someone (PRACFIELD-11's "assigned technician when
-/// available" acceptance criterion).
-class ServiceRequest {
-  final String id;
-  final String equipment;
-  final RequestCategory category;
-  final String problemDescription;
-  final RequestStatus status;
-  final DateTime createdAt;
-  final int photoCount;
-  final String? technicianName;
-  final String? eta;
+/// The color of the dot on an activity timeline entry.
+enum ActivityKind { created, escalated, note, assigned, statusChange, waiting }
 
-  const ServiceRequest({
-    required this.id,
-    required this.equipment,
-    required this.category,
-    required this.problemDescription,
-    required this.status,
-    required this.createdAt,
-    this.photoCount = 0,
-    this.technicianName,
-    this.eta,
-  });
+extension ActivityKindX on ActivityKind {
+  Color get dot => switch (this) {
+        ActivityKind.created => AppTheme.accent,
+        ActivityKind.escalated => AppTheme.warning,
+        ActivityKind.note => AppTheme.textMuted,
+        ActivityKind.assigned => AppTheme.accent,
+        ActivityKind.statusChange => AppTheme.success,
+        ActivityKind.waiting => AppTheme.borderInput,
+      };
+}
 
-  /// Sample data standing in for a backend, sorted most-recent first
-  /// (PRACFIELD-10's acceptance criterion).
-  static final List<ServiceRequest> sample = [
-    ServiceRequest(
-      id: '#REQ-1049',
-      equipment: 'HVAC unit',
-      category: RequestCategory.hvac,
-      problemDescription: "Unit is running but not cooling below 78°F. Started two days ago.",
-      status: RequestStatus.newRequest,
-      createdAt: DateTime.now(),
-      photoCount: 2,
+class Activity {
+  final ActivityKind kind;
+  final String title;
+  final String body;
+  final String when;
+
+  const Activity(this.kind, this.title, this.body, this.when);
+}
+
+class Attachment {
+  final String fileName;
+  final String caption;
+
+  const Attachment(this.fileName, this.caption);
+}
+
+class Technician {
+  final String name;
+  final String shortName;
+  final String note;
+
+  const Technician({required this.name, required this.shortName, required this.note});
+
+  String get initials {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    return parts.length == 1
+        ? parts.first.substring(0, 1).toUpperCase()
+        : (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
+  static const roster = [
+    Technician(
+      name: 'Joseph Okafor',
+      shortName: 'J. Okafor',
+      note: 'HVAC certified · 3.2 km away · free 13:00',
     ),
-    ServiceRequest(
-      id: '#REQ-1042',
-      equipment: 'Water heater',
-      category: RequestCategory.plumbing,
-      problemDescription: "No hot water since this morning. Pilot light won't stay lit — checked twice already.",
-      status: RequestStatus.inProgress,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      photoCount: 2,
-      technicianName: 'Musa Khan',
-      eta: 'Today, 2:30 PM',
+    Technician(
+      name: 'Sara Hartley',
+      shortName: 'S. Hartley',
+      note: 'HVAC certified · 8.7 km away · free 15:30',
     ),
-    ServiceRequest(
-      id: '#REQ-1031',
-      equipment: 'Kitchen wiring',
-      category: RequestCategory.electrical,
-      problemDescription: 'Breaker trips whenever the microwave and kettle run together.',
-      status: RequestStatus.inProgress,
-      createdAt: DateTime.now().subtract(const Duration(days: 6)),
-      technicianName: 'Hina Farooq',
-      eta: 'Tomorrow, 10:00 AM',
-    ),
-    ServiceRequest(
-      id: '#REQ-1008',
-      equipment: 'AC compressor',
-      category: RequestCategory.hvac,
-      problemDescription: 'Compressor was cycling on and off rapidly; replaced under warranty.',
-      status: RequestStatus.completed,
-      createdAt: DateTime.now().subtract(const Duration(days: 19)),
-      technicianName: 'Daniyal Raza',
+    Technician(
+      name: 'Marco Vella',
+      shortName: 'M. Vella',
+      note: 'Rooftop access trained · free tomorrow',
     ),
   ];
 }
+
+class Equipment {
+  final String tag;
+  final String name;
+  final String serial;
+  final Map<String, String> details;
+
+  const Equipment({
+    required this.tag,
+    required this.name,
+    this.serial = '',
+    this.details = const {},
+  });
+}
+
+class Contact {
+  final String name;
+  final String role;
+  final String phone;
+  final String email;
+
+  const Contact(this.name, this.role, this.phone, this.email);
+}
+
+/// One service request, as the dispatcher, the customer and the assigned
+/// technician all see it. Immutable: changes go through [copyWith] in
+/// `AppState` so every screen updates together.
+class ServiceRequest {
+  final String id;
+  final String title;
+  final String description;
+  final RequestCategory category;
+  final Equipment equipment;
+  final String customer;
+  final String site;
+  final Contact contact;
+  final Priority priority;
+  final RequestStatus status;
+
+  /// Short technician name ("J. Okafor"), or null while unassigned.
+  final String? technician;
+
+  /// "raised 08:12", "raised yesterday", "2 days ago"…
+  final String raised;
+  final String raisedFull;
+  final String? sla;
+  final List<Attachment> attachments;
+  final List<Activity> activity;
+
+  const ServiceRequest({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.category,
+    required this.equipment,
+    required this.customer,
+    required this.site,
+    required this.contact,
+    required this.priority,
+    required this.status,
+    required this.raised,
+    required this.raisedFull,
+    this.technician,
+    this.sla,
+    this.attachments = const [],
+    this.activity = const [],
+  });
+
+  bool get isUnassigned => technician == null;
+
+  /// The activity history, starting with a "Request created" entry for
+  /// requests whose sample data carries no history of its own.
+  List<Activity> get timeline => activity.isNotEmpty
+      ? activity
+      : [
+          Activity(ActivityKind.created, 'Request created', 'Reported by ${contact.name}, ${contact.role}.',
+              raisedFull.replaceFirst('Raised ', ''))
+        ];
+  String get meta => '${equipment.tag} · $raised';
+
+  ServiceRequest copyWith({
+    RequestStatus? status,
+    String? technician,
+    List<Activity>? activity,
+    String? sla,
+    bool clearSla = false,
+  }) {
+    return ServiceRequest(
+      id: id,
+      title: title,
+      description: description,
+      category: category,
+      equipment: equipment,
+      customer: customer,
+      site: site,
+      contact: contact,
+      priority: priority,
+      status: status ?? this.status,
+      raised: raised,
+      raisedFull: raisedFull,
+      technician: technician ?? this.technician,
+      sla: clearSla ? null : sla ?? this.sla,
+      attachments: attachments,
+      activity: activity ?? this.activity,
+    );
+  }
+}
+
+const _priya = Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co');
+const _tom = Contact('Tom Ellery', 'Kitchen Manager', '+44 7700 900518', 't.ellery@bramblefoods.co');
+const _ade = Contact('Ade Mensah', 'Building Manager', '+44 7700 900233', 'a.mensah@kestrelhouse.co');
+const _lena = Contact('Lena Fischer', 'Site Lead', '+44 7700 900671', 'l.fischer@northgate.co');
+const _owen = Contact('Owen Price', 'Store Manager', '+44 7700 900794', 'o.price@aldwych.co');
+
+/// Sample data standing in for a backend, newest first.
+final sampleRequests = <ServiceRequest>[
+  const ServiceRequest(
+    id: 'SR-4821',
+    title: 'Rooftop unit blowing warm air',
+    description: 'Unit is running but blowing warm air. Started around 6am and got worse through the '
+        'day. Second floor offices are now at 27°C and staff have been moved downstairs. Roof '
+        'access is via the north stairwell, key held at reception.',
+    category: RequestCategory.hvac,
+    equipment: Equipment(
+      tag: 'RTU-04',
+      name: 'Rooftop unit RTU-04',
+      serial: 'SN 88-2291-C',
+      details: {
+        'Model': 'Daikin VRV-IV',
+        'Installed': 'Mar 2021',
+        'Last service': '14 Jun 2026',
+        'Warranty': 'Active to 2027',
+        'Open requests': '2',
+      },
+    ),
+    customer: 'Meridian Ltd',
+    site: 'Meridian House, Floor 2',
+    contact: _priya,
+    priority: Priority.urgent,
+    status: RequestStatus.newRequest,
+    raised: 'raised 08:12',
+    raisedFull: 'Raised 22 Sep 2026, 08:12 by Priya Raman',
+    sla: 'SLA 2h 14m',
+    attachments: [
+      Attachment('IMG_4471.jpg', 'roof unit, wide'),
+      Attachment('IMG_4472.jpg', 'control panel'),
+      Attachment('IMG_4473.jpg', 'serial plate'),
+    ],
+    activity: [
+      Activity(ActivityKind.created, 'Request created',
+          'Priya Raman submitted the request from the customer app with three photos attached.', '22 Sep 2026 · 08:12'),
+      Activity(ActivityKind.escalated, 'Priority raised to Urgent',
+          'Auto-escalated: second floor above 26°C for more than two hours.', '22 Sep 2026 · 08:19'),
+      Activity(ActivityKind.note, 'Customer note added',
+          '"Roof access via north stairwell, key at reception. Site open until 18:00."', '22 Sep 2026 · 08:41'),
+      Activity(ActivityKind.waiting, 'Awaiting assignment',
+          'Three engineers with rooftop HVAC certification are available this afternoon.', 'Now'),
+    ],
+  ),
+  const ServiceRequest(
+    id: 'SR-4820',
+    title: 'Walk-in freezer icing on coil',
+    description: 'Heavy ice build-up on the evaporator coil. Door seal looks fine. Temperature is '
+        'holding for now but creeping up between defrost cycles.',
+    category: RequestCategory.hvac,
+    equipment: Equipment(tag: 'FRZ-02', name: 'Walk-in freezer FRZ-02', serial: 'SN 41-0087-F'),
+    customer: 'Bramble Foods',
+    site: 'Bramble Foods, Kitchen 1',
+    contact: _tom,
+    priority: Priority.high,
+    status: RequestStatus.newRequest,
+    raised: 'raised 07:48',
+    raisedFull: 'Raised 22 Sep 2026, 07:48 by Tom Ellery',
+    sla: 'SLA 3h 40m',
+    attachments: [Attachment('IMG_2210.jpg', 'iced coil')],
+  ),
+  const ServiceRequest(
+    id: 'SR-4818',
+    title: 'Boiler pressure dropping overnight',
+    description: 'Pressure falls from 1.5 to 0.6 bar overnight. No visible leaks at the boiler. '
+        'Topped up twice this week.',
+    category: RequestCategory.plumbing,
+    equipment: Equipment(tag: 'BLR-01', name: 'Boiler BLR-01', serial: 'SN 12-5530-B'),
+    customer: 'Kestrel House',
+    site: 'Kestrel House, Plant room',
+    contact: _ade,
+    priority: Priority.high,
+    status: RequestStatus.assigned,
+    technician: 'J. Okafor',
+    raised: 'raised 06:30',
+    raisedFull: 'Raised 22 Sep 2026, 06:30 by Ade Mensah',
+  ),
+  const ServiceRequest(
+    id: 'SR-4815',
+    title: 'Loading bay door will not latch',
+    description: 'Roller door closes but the latch does not engage, so the bay cannot be locked overnight.',
+    category: RequestCategory.electrical,
+    equipment: Equipment(tag: 'DR-07', name: 'Loading bay door DR-07'),
+    customer: 'Northgate Depot',
+    site: 'Northgate Depot, Bay 7',
+    contact: _lena,
+    priority: Priority.normal,
+    status: RequestStatus.onSite,
+    technician: 'M. Vella',
+    raised: 'raised yesterday',
+    raisedFull: 'Raised 21 Sep 2026, 16:05 by Lena Fischer',
+  ),
+  const ServiceRequest(
+    id: 'SR-4811',
+    title: 'Compressor noise on start-up',
+    description: 'Loud knocking for about ten seconds every time the compressor starts.',
+    category: RequestCategory.hvac,
+    equipment: Equipment(tag: 'CMP-03', name: 'Compressor CMP-03'),
+    customer: 'Aldwych Retail',
+    site: 'Aldwych Retail, Back of house',
+    contact: _owen,
+    priority: Priority.normal,
+    status: RequestStatus.assigned,
+    technician: 'S. Hartley',
+    raised: 'raised yesterday',
+    raisedFull: 'Raised 21 Sep 2026, 11:20 by Owen Price',
+  ),
+  const ServiceRequest(
+    id: 'SR-4807',
+    title: 'Thermostat reading 6° low',
+    description: 'Wall thermostat in the boardroom reads about 6° below a handheld thermometer.',
+    category: RequestCategory.electrical,
+    equipment: Equipment(tag: 'THR-11', name: 'Thermostat THR-11'),
+    customer: 'Meridian Ltd',
+    site: 'Meridian House, Boardroom',
+    contact: _priya,
+    priority: Priority.low,
+    status: RequestStatus.partsHold,
+    technician: 'J. Okafor',
+    raised: '2 days ago',
+    raisedFull: 'Raised 20 Sep 2026, 09:02 by Priya Raman',
+  ),
+  const ServiceRequest(
+    id: 'SR-4802',
+    title: 'Extractor fan vibration in kitchen',
+    description: 'Fan rattles at high speed. Bearing replaced and balanced.',
+    category: RequestCategory.hvac,
+    equipment: Equipment(tag: 'EXT-05', name: 'Extractor fan EXT-05'),
+    customer: 'Bramble Foods',
+    site: 'Bramble Foods, Kitchen 2',
+    contact: _tom,
+    priority: Priority.low,
+    status: RequestStatus.resolved,
+    technician: 'M. Vella',
+    raised: '3 days ago',
+    raisedFull: 'Raised 19 Sep 2026, 14:44 by Tom Ellery',
+  ),
+];
