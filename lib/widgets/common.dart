@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../models/service_request.dart';
 import '../theme/app_theme.dart';
@@ -256,4 +258,59 @@ class LinkText extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Live SLA countdown pill: grey while on track, amber within four hours of
+/// the deadline, red once overdue (PRACFIELD-22). Renders nothing when the
+/// request has no open SLA.
+class SlaBadge extends StatefulWidget {
+  final ServiceRequest request;
+  final bool compact;
+
+  const SlaBadge({super.key, required this.request, this.compact = false});
+
+  @override
+  State<SlaBadge> createState() => _SlaBadgeState();
+}
+
+class _SlaBadgeState extends State<SlaBadge> {
+  late final Timer _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    _tick; // start the countdown
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final state = widget.request.slaState(now);
+    if (state == null) return const SizedBox.shrink();
+    final left = widget.request.slaRemaining(now)!;
+    final text = state == SlaState.overdue
+        ? 'Overdue ${formatDuration(left)}'
+        : widget.compact
+            ? formatDuration(left)
+            : 'SLA ${formatDuration(left)}';
+    return Pill(label: text, foreground: state.foreground, background: state.background);
+  }
+}
+
+/// "Today 14:26", "Tomorrow 09:00" or "24 Sep 14:26".
+String formatDeadline(DateTime t, DateTime now) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = '${two(t.hour)}:${two(t.minute)}';
+  final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  if (days == 0) return 'Today $time';
+  if (days == 1) return 'Tomorrow $time';
+  if (days == -1) return 'Yesterday $time';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${t.day} ${months[t.month - 1]} $time';
 }

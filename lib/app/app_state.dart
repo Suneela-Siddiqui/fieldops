@@ -76,6 +76,7 @@ class AppState extends ChangeNotifier {
       contact: const Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co'),
       priority: Priority.normal,
       status: RequestStatus.newRequest,
+      slaDue: DateTime.now().add(Priority.normal.slaWindow),
       raised: 'raised just now',
       raisedFull: 'Raised just now by Priya Raman',
       attachments: [
@@ -134,7 +135,7 @@ class AppState extends ChangeNotifier {
         Activity(ActivityKind.statusChange, 'Marked ${status.label.toLowerCase()}', 'Updated by $demoTechnician.',
             'Just now'),
       ];
-      return r.copyWith(status: status, activity: history, clearSla: status == RequestStatus.resolved);
+      return r.copyWith(status: status, activity: history);
     });
   }
 

@@ -84,8 +84,7 @@ class _SummaryCard extends StatelessWidget {
                   children: [
                     Text(r.id, style: AppTheme.mono),
                     Pill.status(r.status),
-                    if (r.sla != null)
-                      Pill(label: r.sla!, foreground: AppTheme.warning, background: AppTheme.warningTint),
+                    SlaBadge(request: r),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -96,7 +95,7 @@ class _SummaryCard extends StatelessWidget {
               ],
             );
             final actions = _Actions(request: r, role: role);
-            if (constraints.maxWidth < 600) {
+            if (constraints.maxWidth < 760) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [info, const SizedBox(height: 16), actions],
@@ -113,6 +112,7 @@ class _SummaryCard extends StatelessWidget {
             'Priority': r.priority.label,
             'Site': r.site,
             'Technician': r.technician ?? 'Unassigned',
+            if (r.slaDue != null) 'SLA deadline': formatDeadline(r.slaDue!, DateTime.now()),
           }),
           const SizedBox(height: 20),
           const Eyebrow('Problem description'),
@@ -251,7 +251,7 @@ class _PriorityMenu extends StatelessWidget {
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
         decoration: BoxDecoration(
           border: Border.all(color: AppTheme.borderInput),
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -260,7 +260,7 @@ class _PriorityMenu extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('Priority: ',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
             Text(request.priority.label,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: request.priority.color)),
             const SizedBox(width: 2),
@@ -280,8 +280,8 @@ class _FactsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 600 ? 4 : 2;
       final entries = facts.entries.toList();
+      final columns = constraints.maxWidth < 600 ? 2 : (entries.length % 4 == 0 ? 4 : 3);
       Widget cell(MapEntry<String, String> e) => Container(
             color: AppTheme.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

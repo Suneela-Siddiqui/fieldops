@@ -86,4 +86,15 @@ void main() {
     expect(r.priority, Priority.urgent);
     expect(r.timeline.last.title, 'Priority raised to Urgent');
   });
+
+  test('SLA state: on track, at risk and overdue; none once resolved', () {
+    final now = DateTime.now();
+    final state = AppState();
+    expect(state.byId('SR-4821')!.slaState(now), SlaState.atRisk); // due in 2h 14m
+    expect(state.byId('SR-4818')!.slaState(now), SlaState.overdue); // 25m late
+    expect(state.byId('SR-4811')!.slaState(now), SlaState.onTrack); // due in 19h
+    state.setStatus('SR-4818', RequestStatus.resolved);
+    expect(state.byId('SR-4818')!.slaState(now), isNull);
+    expect(formatDuration(const Duration(hours: 2, minutes: 14)), '2h 14m');
+  });
 }

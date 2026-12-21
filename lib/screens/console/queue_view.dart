@@ -29,7 +29,7 @@ extension on QueueFilter {
   bool matches(ServiceRequest r) => switch (this) {
         QueueFilter.all => true,
         QueueFilter.unassigned => r.isUnassigned,
-        QueueFilter.slaRisk => r.status.isOpen && r.priority.isSlaRisk,
+        QueueFilter.slaRisk => (r.slaState(DateTime.now()) ?? SlaState.onTrack) != SlaState.onTrack,
         QueueFilter.open => r.status.isOpen,
       };
 }
@@ -135,8 +135,7 @@ class _QueueViewState extends State<QueueView> {
           _Stat('New', count((r) => r.status == RequestStatus.newRequest), 'Awaiting assignment', AppTheme.accent),
           _Stat('Assigned', count((r) => r.status.isOpen && !r.isUnassigned), 'In flight across $engineers engineers',
               AppTheme.textPrimary),
-          _Stat('SLA risk', count((r) => r.status.isOpen && r.priority.isSlaRisk), 'Urgent or high, still open',
-              AppTheme.warning),
+          _Stat('SLA risk', count((r) => QueueFilter.slaRisk.matches(r)), 'Due within 4h or overdue', AppTheme.warning),
           _Stat('Resolved', count((r) => r.status == RequestStatus.resolved), 'Closed this week', AppTheme.success),
         ],
       UserRole.customer => [
@@ -287,8 +286,8 @@ class _Columns extends StatelessWidget {
 
   const _Columns(this.cells);
 
-  static const _flex = [0, 17, 10, 10, 0, 0];
-  static const _fixed = [88.0, 0.0, 0.0, 0.0, 74.0, 104.0];
+  static const _flex = [0, 17, 10, 10, 0, 0, 0];
+  static const _fixed = [88.0, 0.0, 0.0, 0.0, 74.0, 116.0, 104.0];
 
   @override
   Widget build(BuildContext context) {
@@ -320,6 +319,7 @@ class _TableHeader extends StatelessWidget {
         Eyebrow('Customer'),
         Eyebrow('Technician'),
         Eyebrow('Priority'),
+        Eyebrow('SLA'),
         Eyebrow('Status'),
       ]),
     );
@@ -360,6 +360,12 @@ class _TableRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: cell.copyWith(color: r.isUnassigned ? AppTheme.warning : AppTheme.textBody)),
           Text(r.priority.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.priority.color)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: r.slaState(DateTime.now()) == null
+                ? const Text('—', style: TextStyle(color: AppTheme.textMuted))
+                : SlaBadge(request: r, compact: true),
+          ),
           Align(alignment: Alignment.centerLeft, child: Pill.status(r.status)),
         ]),
       ),
@@ -391,6 +397,8 @@ class _RequestCard extends StatelessWidget {
                 Text('· ${r.priority.label}',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: r.priority.color)),
                 const Spacer(),
+                SlaBadge(request: r, compact: true),
+                const SizedBox(width: 6),
                 Pill.status(r.status),
               ],
             ),
