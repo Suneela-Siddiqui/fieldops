@@ -5,7 +5,10 @@ import 'attach_photos_screen.dart';
 
 /// PRACFIELD-9 — Create Service Request.
 class CreateRequestScreen extends StatefulWidget {
-  const CreateRequestScreen({super.key});
+  /// Pre-fills the equipment field, e.g. when reporting from My equipment.
+  final String? equipment;
+
+  const CreateRequestScreen({super.key, this.equipment});
 
   @override
   State<CreateRequestScreen> createState() => _CreateRequestScreenState();
@@ -13,7 +16,7 @@ class CreateRequestScreen extends StatefulWidget {
 
 class _CreateRequestScreenState extends State<CreateRequestScreen> {
   RequestCategory _category = RequestCategory.hvac;
-  final _equipmentController = TextEditingController();
+  late final _equipmentController = TextEditingController(text: widget.equipment);
   final _descriptionController = TextEditingController();
 
   @override

@@ -9,6 +9,7 @@ import '../create_request_screen.dart';
 import 'queue_view.dart';
 import 'request_detail_view.dart';
 import 'customers_view.dart';
+import 'equipment_view.dart';
 import 'reports_view.dart';
 import 'schedule_view.dart';
 import 'technicians_view.dart';
@@ -55,6 +56,10 @@ class _ConsoleShellState extends State<ConsoleShell> {
     if (widget.section != Section.queue || widget.requestId != null) context.go(AppRoutes.requests);
   }
 
+  void _reportFault(String equipment) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => CreateRequestScreen(equipment: equipment)));
+  }
+
   void _newRequest() {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateRequestScreen()));
   }
@@ -77,6 +82,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.technicians => (navLabel, 'Skills, availability and workload for every engineer'),
             Section.customers => (navLabel, 'Accounts, sites and their requests'),
             Section.reports => (navLabel, 'How the service desk is performing right now'),
+            Section.equipment => (navLabel, 'Everything registered to your account'),
             _ => (navLabel, 'Coming in a later sprint'),
           };
 
@@ -88,6 +94,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.technicians => TechniciansView(onOpen: _open),
             Section.customers => CustomersView(onShowRequests: _showRequestsFor),
             Section.reports => const ReportsView(),
+            Section.equipment => EquipmentView(onOpen: _open, onReport: _reportFault),
             _ => _PlaceholderView(title: navLabel),
           };
 
