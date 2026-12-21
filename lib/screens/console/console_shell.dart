@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../create_request_screen.dart';
 import 'queue_view.dart';
 import 'request_detail_view.dart';
+import 'customers_view.dart';
 import 'schedule_view.dart';
 import 'technicians_view.dart';
 
@@ -42,6 +43,12 @@ class _ConsoleShellState extends State<ConsoleShell> {
     context.go(AppRoutes.requests);
   }
 
+  /// Opens the request list already searched for [text] (a customer, a tag…).
+  void _showRequestsFor(String text) {
+    AppScope.read(context).setQuery(text);
+    context.go(AppRoutes.requests);
+  }
+
   void _setQuery(String q) {
     AppScope.read(context).setQuery(q);
     if (widget.section != Section.queue || widget.requestId != null) context.go(AppRoutes.requests);
@@ -67,6 +74,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.queue => role.queueHeading,
             Section.schedule => (navLabel, 'Booked technician visits, soonest first'),
             Section.technicians => (navLabel, 'Skills, availability and workload for every engineer'),
+            Section.customers => (navLabel, 'Accounts, sites and their requests'),
             _ => (navLabel, 'Coming in a later sprint'),
           };
 
@@ -76,6 +84,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.queue => QueueView(query: app.query, onQueryChanged: _setQuery, onOpen: _open),
             Section.schedule => ScheduleView(onOpen: _open),
             Section.technicians => TechniciansView(onOpen: _open),
+            Section.customers => CustomersView(onShowRequests: _showRequestsFor),
             _ => _PlaceholderView(title: navLabel),
           };
 
