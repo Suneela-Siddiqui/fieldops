@@ -150,4 +150,14 @@ void main() {
     expect(r.startedAt, at);
     expect(r.timeline.last.title, 'Job started');
   });
+
+  test('diagnosis can be recorded and edited while the job is open', () {
+    final state = AppState()..signIn(UserRole.technician);
+    state.startJob('SR-4818');
+    state.saveDiagnosis('SR-4818', 'Expansion vessel flat.');
+    state.saveDiagnosis('SR-4818', 'Expansion vessel flat; recharged to 1 bar.');
+    final r = state.byId('SR-4818')!;
+    expect(r.diagnosis, 'Expansion vessel flat; recharged to 1 bar.');
+    expect(r.timeline.last.title, 'Diagnosis updated');
+  });
 }
