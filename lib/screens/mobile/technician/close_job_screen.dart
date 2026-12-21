@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
+import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 
@@ -41,6 +42,11 @@ class _CloseJobScreenState extends State<CloseJobScreen> {
         if (_outcome.needsSignature && _signature.isEmpty) 'Ask the customer to sign.',
         if (_outcome.needsSignature && _signer.text.trim().isEmpty) "Add the customer's name.",
       ];
+
+  Future<void> _addAfterPhoto() async {
+    final picked = await DeviceScope.of(context).pickPhoto(camera: true);
+    if (picked != null && mounted) setState(() => _afterPhotos.add(picked.name));
+  }
 
   void _submit(ServiceRequest r) {
     FocusScope.of(context).unfocus();
@@ -136,7 +142,7 @@ class _CloseJobScreenState extends State<CloseJobScreen> {
                               Tooltip(message: p, child: const Icon(Icons.image_outlined, color: AppTheme.textMuted)),
                         ),
                       InkWell(
-                        onTap: () => setState(() => _afterPhotos.add('IMG_${7100 + _afterPhotos.length}.jpg')),
+                        onTap: _addAfterPhoto,
                         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                         child: Container(
                           width: 72,

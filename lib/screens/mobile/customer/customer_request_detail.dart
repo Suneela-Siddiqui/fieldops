@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../app/app_state.dart';
+import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
@@ -124,9 +125,11 @@ class _EngineerCard extends StatelessWidget {
   }
 }
 
-/// Until the phone dialer is wired up (PRACFIELD-48), copy the number.
+/// Opens the dialer (PRACFIELD-48). Where the device can't place calls,
+/// such as a laptop browser, copies the number instead.
 Future<void> callEngineer(BuildContext context, Technician tech) async {
   final messenger = ScaffoldMessenger.of(context);
+  if (await DeviceScope.of(context).call(tech.phone)) return;
   await Clipboard.setData(ClipboardData(text: tech.phone));
   messenger.showSnackBar(SnackBar(content: Text('${tech.name}: ${tech.phone} copied')));
 }
