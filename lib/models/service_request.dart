@@ -197,8 +197,9 @@ class Technician {
   final String name;
   final String shortName;
   final String note;
+  final List<String> skills;
 
-  const Technician({required this.name, required this.shortName, required this.note});
+  const Technician({required this.name, required this.shortName, required this.note, this.skills = const []});
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -212,16 +213,19 @@ class Technician {
       name: 'Joseph Okafor',
       shortName: 'J. Okafor',
       note: 'HVAC certified · 3.2 km away · free 13:00',
+      skills: ['HVAC', 'Plumbing', 'Boilers'],
     ),
     Technician(
       name: 'Sara Hartley',
       shortName: 'S. Hartley',
       note: 'HVAC certified · 8.7 km away · free 15:30',
+      skills: ['HVAC', 'Refrigeration'],
     ),
     Technician(
       name: 'Marco Vella',
       shortName: 'M. Vella',
       note: 'Rooftop access trained · free tomorrow',
+      skills: ['Electrical', 'Doors & shutters', 'Rooftop access'],
     ),
   ];
 }

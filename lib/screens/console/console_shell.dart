@@ -9,6 +9,7 @@ import '../create_request_screen.dart';
 import 'queue_view.dart';
 import 'request_detail_view.dart';
 import 'schedule_view.dart';
+import 'technicians_view.dart';
 
 /// The signed-in app: navigation, header and the current page.
 ///
@@ -65,6 +66,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
         : switch (section) {
             Section.queue => role.queueHeading,
             Section.schedule => (navLabel, 'Booked technician visits, soonest first'),
+            Section.technicians => (navLabel, 'Skills, availability and workload for every engineer'),
             _ => (navLabel, 'Coming in a later sprint'),
           };
 
@@ -73,6 +75,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
         : switch (section) {
             Section.queue => QueueView(query: app.query, onQueryChanged: _setQuery, onOpen: _open),
             Section.schedule => ScheduleView(onOpen: _open),
+            Section.technicians => TechniciansView(onOpen: _open),
             _ => _PlaceholderView(title: navLabel),
           };
 
