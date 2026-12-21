@@ -250,6 +250,44 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-47: the technician closes the visit from the phone. A fix
+  /// needs the required checklist done; "needs parts" puts the job on parts
+  /// hold for a return visit; "not a fault" closes it without the checklist.
+  /// Returns false when a fix is blocked by the checklist.
+  bool closeVisit(
+    String id, {
+    required VisitOutcome outcome,
+    required String summary,
+    String? signedBy,
+    List<String> afterPhotos = const [],
+  }) {
+    final r = byId(id);
+    if (r == null || !r.status.isOpen) return false;
+    if (outcome == VisitOutcome.fixed && !r.canResolve) return false;
+    _update(id, (r) {
+      final minutes = r.startedAt == null ? null : DateTime.now().difference(r.startedAt!).inMinutes;
+      return r.copyWith(
+        status: outcome == VisitOutcome.needsParts ? RequestStatus.partsHold : RequestStatus.resolved,
+        diagnosis: r.diagnosis ?? summary,
+        attachments: [...r.attachments, for (final p in afterPhotos) Attachment(p, 'after photo')],
+        activity: [
+          ...r.timeline,
+          Activity(
+            outcome == VisitOutcome.needsParts ? ActivityKind.escalated : ActivityKind.statusChange,
+            outcome.label,
+            [
+              summary,
+              if (signedBy != null && signedBy.isNotEmpty) 'Signed off by $signedBy.',
+              if (minutes != null) '$minutes min on site.',
+            ].join(' '),
+            'Just now',
+          ),
+        ],
+      );
+    });
+    return true;
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       // A job can't be resolved until its required checklist items are done.
