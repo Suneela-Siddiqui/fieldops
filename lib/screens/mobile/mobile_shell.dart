@@ -14,6 +14,7 @@ import '../console/queue_view.dart';
 import '../console/request_detail_view.dart';
 import '../console/schedule_view.dart';
 import '../create_request_screen.dart';
+import 'customer/my_requests_view.dart';
 
 /// The Android and iOS app for customers and technicians (PRACFIELD-38).
 ///
@@ -51,12 +52,11 @@ class MobileShell extends StatelessWidget {
     };
 
     final Widget page = switch (current) {
-      Section.queue => QueueView(query: app.query, onQueryChanged: app.setQuery, onOpen: open),
+      Section.queue => role == UserRole.customer
+          ? MyRequestsView(onOpen: open)
+          : QueueView(query: app.query, onQueryChanged: app.setQuery, onOpen: open),
       Section.schedule => ScheduleView(onOpen: open),
-      Section.equipment => EquipmentView(
-          onOpen: open,
-          onReport: (equipment) =>
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => CreateRequestScreen(equipment: equipment)))),
+      Section.equipment => EquipmentView(onOpen: open, onReport: (equipment) => reportFault(context, equipment)),
       Section.invoices => InvoicesView(onOpen: open),
       Section.parts => PartsView(onOpen: open),
       _ => const SizedBox.shrink(),
@@ -72,6 +72,16 @@ class MobileShell extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), child: page),
             ),
+            if (role == UserRole.customer && current == Section.queue)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: ElevatedButton.icon(
+                  onPressed: () => reportFault(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Report a fault'),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                ),
+              ),
           ],
         ),
       ),
@@ -84,6 +94,11 @@ class MobileShell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Starts the Report a fault flow, optionally for one piece of equipment.
+void reportFault(BuildContext context, [String? equipment]) {
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => CreateRequestScreen(equipment: equipment)));
 }
 
 IconData mobileIconFor(Section s) => switch (s) {
