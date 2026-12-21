@@ -114,6 +114,7 @@ class _SummaryCard extends StatelessWidget {
             'Technician': r.technician ?? 'Unassigned',
             if (r.slaDue != null) 'SLA deadline': formatDeadline(r.slaDue!, DateTime.now()),
             'Visit': r.scheduledFor == null ? 'Not scheduled' : formatDeadline(r.scheduledFor!, DateTime.now()),
+            if (r.startedAt != null) 'Started': formatDeadline(r.startedAt!, DateTime.now()),
           }),
           const SizedBox(height: 20),
           const Eyebrow('Problem description'),
@@ -254,7 +255,15 @@ class _Actions extends StatelessWidget {
           note,
           if (request.status == RequestStatus.assigned || request.status == RequestStatus.partsHold)
             FilledButton(
-                onPressed: () => app.setStatus(request.id, RequestStatus.onSite), child: const Text('Arrived on site')),
+              onPressed: () {
+                final now = DateTime.now();
+                app.startJob(request.id, at: now);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Job started at ${formatTime(now)}. Dispatch can see it.')),
+                );
+              },
+              child: Text(request.startedAt == null ? 'Start job' : 'Resume job'),
+            ),
           if (request.status == RequestStatus.onSite) ...[
             OutlinedButton(
                 onPressed: () => app.setStatus(request.id, RequestStatus.partsHold),

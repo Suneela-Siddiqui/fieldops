@@ -9,7 +9,7 @@ extension RequestStatusX on RequestStatus {
   String get label => switch (this) {
         RequestStatus.newRequest => 'New',
         RequestStatus.assigned => 'Assigned',
-        RequestStatus.onSite => 'On site',
+        RequestStatus.onSite => 'In progress',
         RequestStatus.partsHold => 'Parts hold',
         RequestStatus.resolved => 'Resolved',
       };
@@ -107,10 +107,12 @@ String formatDuration(Duration d) {
   return '${m}m';
 }
 
+/// "09:05".
+String formatTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
 /// "Today 14:26", "Tomorrow 09:00" or "24 Sep 14:26".
 String formatDeadline(DateTime t, DateTime now) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  final time = '${two(t.hour)}:${two(t.minute)}';
+  final time = formatTime(t);
   final days = DateTime(t.year, t.month, t.day).difference(DateTime(now.year, now.month, now.day)).inDays;
   if (days == 0) return 'Today $time';
   if (days == 1) return 'Tomorrow $time';
@@ -232,6 +234,9 @@ class ServiceRequest {
 
   /// When the technician's visit is booked (PRACFIELD-19), or null.
   final DateTime? scheduledFor;
+
+  /// When the technician started work on site (PRACFIELD-25), or null.
+  final DateTime? startedAt;
   final List<Attachment> attachments;
   final List<Activity> activity;
 
@@ -251,6 +256,7 @@ class ServiceRequest {
     this.technician,
     this.slaDue,
     this.scheduledFor,
+    this.startedAt,
     this.attachments = const [],
     this.activity = const [],
   });
@@ -284,6 +290,7 @@ class ServiceRequest {
     String? technician,
     List<Activity>? activity,
     DateTime? scheduledFor,
+    DateTime? startedAt,
   }) {
     return ServiceRequest(
       id: id,
@@ -301,6 +308,7 @@ class ServiceRequest {
       technician: technician ?? this.technician,
       slaDue: slaDue,
       scheduledFor: scheduledFor ?? this.scheduledFor,
+      startedAt: startedAt ?? this.startedAt,
       attachments: attachments,
       activity: activity ?? this.activity,
     );
@@ -416,6 +424,7 @@ final sampleRequests = <ServiceRequest>[
     raisedFull: 'Raised 21 Sep 2026, 16:05 by Lena Fischer',
     slaDue: _now.add(const Duration(hours: 6, minutes: 30)),
     scheduledFor: _at(0, 9, 30),
+    startedAt: _at(0, 9, 42),
   ),
   ServiceRequest(
     id: 'SR-4811',

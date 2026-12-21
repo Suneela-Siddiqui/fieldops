@@ -139,4 +139,15 @@ void main() {
     expect(find.text('Boiler pressure dropping overnight'), findsOneWidget);
     expect(find.text('← Back to queue'), findsOneWidget);
   });
+
+  test('technician starts a job: status and start time are recorded', () {
+    final state = AppState()..signIn(UserRole.technician);
+    final at = DateTime(2026, 12, 21, 10, 42);
+    state.startJob('SR-4818', at: at);
+    final r = state.byId('SR-4818')!;
+    expect(r.status, RequestStatus.onSite);
+    expect(r.status.label, 'In progress');
+    expect(r.startedAt, at);
+    expect(r.timeline.last.title, 'Job started');
+  });
 }

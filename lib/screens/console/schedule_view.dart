@@ -89,7 +89,6 @@ class _VisitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = request;
     final t = r.scheduledFor!;
-    final time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -99,7 +98,7 @@ class _VisitRow extends StatelessWidget {
           children: [
             SizedBox(
               width: 64,
-              child: Text(time, style: AppTheme.mono.copyWith(fontSize: 15, color: AppTheme.textPrimary)),
+              child: Text(formatTime(t), style: AppTheme.mono.copyWith(fontSize: 15, color: AppTheme.textPrimary)),
             ),
             Expanded(
               child: Column(
