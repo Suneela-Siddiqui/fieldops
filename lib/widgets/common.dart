@@ -200,6 +200,8 @@ class LabeledField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? hint;
   final List<String>? autofillHints;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
 
   const LabeledField({
     super.key,
@@ -210,6 +212,8 @@ class LabeledField extends StatelessWidget {
     this.keyboardType,
     this.hint,
     this.autofillHints,
+    this.validator,
+    this.onChanged,
   });
 
   @override
@@ -232,6 +236,8 @@ class LabeledField extends StatelessWidget {
           obscureText: obscure,
           keyboardType: keyboardType,
           autofillHints: autofillHints,
+          validator: validator,
+          onChanged: onChanged,
           style: const TextStyle(fontSize: 15),
           decoration: InputDecoration(hintText: hint),
         ),

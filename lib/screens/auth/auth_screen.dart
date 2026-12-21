@@ -3,6 +3,7 @@ import '../../app/app_state.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'validators.dart';
 
 enum AuthMode { login, register, reset }
 
@@ -223,6 +224,11 @@ class _FooterLink extends StatelessWidget {
   }
 }
 
+/// Runs [onValid] only when every field in the surrounding [Form] passes.
+void _submit(BuildContext context, VoidCallback onValid) {
+  if (Form.of(context).validate()) onValid();
+}
+
 class _LoginForm extends StatelessWidget {
   final UserRole role;
   final ValueChanged<UserRole> onRole;
@@ -240,37 +246,43 @@ class _LoginForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AutofillGroup(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Heading('Sign in', 'Use your work email to continue.'),
-          const SizedBox(height: 26),
-          const LabeledField(
-            label: 'Email',
-            hint: 'you@company.co',
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: [AutofillHints.email],
-            initialValue: 'dispatch@meridian.co',
+    return Form(
+      child: AutofillGroup(
+        child: Builder(
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Heading('Sign in', 'Use your work email to continue.'),
+              const SizedBox(height: 26),
+              const LabeledField(
+                label: 'Email',
+                hint: 'you@company.co',
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: [AutofillHints.email],
+                initialValue: 'dispatch@meridian.co',
+                validator: Validators.email,
+              ),
+              const SizedBox(height: 16),
+              LabeledField(
+                label: 'Password',
+                obscure: true,
+                autofillHints: const [AutofillHints.password],
+                initialValue: 'demo-password',
+                validator: Validators.password,
+                trailing: LinkText('Forgot?', onTap: onForgot, fontSize: 13),
+              ),
+              const SizedBox(height: 26),
+              const Text('Sign in as',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
+              const SizedBox(height: 10),
+              ChoiceRow<UserRole>(values: UserRole.values, selected: role, label: (r) => r.label, onSelected: onRole),
+              const SizedBox(height: 26),
+              ElevatedButton(onPressed: () => _submit(context, onSignIn), child: const Text('Sign in')),
+              const SizedBox(height: 26),
+              _FooterLink('No account yet?', 'Create one', onRegister),
+            ],
           ),
-          const SizedBox(height: 16),
-          LabeledField(
-            label: 'Password',
-            obscure: true,
-            autofillHints: const [AutofillHints.password],
-            initialValue: 'demo-password',
-            trailing: LinkText('Forgot?', onTap: onForgot, fontSize: 13),
-          ),
-          const SizedBox(height: 26),
-          const Text('Sign in as',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
-          const SizedBox(height: 10),
-          ChoiceRow<UserRole>(values: UserRole.values, selected: role, label: (r) => r.label, onSelected: onRole),
-          const SizedBox(height: 26),
-          ElevatedButton(onPressed: onSignIn, child: const Text('Sign in')),
-          const SizedBox(height: 26),
-          _FooterLink('No account yet?', 'Create one', onRegister),
-        ],
+        ),
       ),
     );
   }
@@ -284,71 +296,153 @@ class _RegisterForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Form(
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Heading('Create your account', 'Takes about a minute. We verify your email before first sign-in.'),
+            const SizedBox(height: 26),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: LabeledField(
+                    label: 'First name',
+                    autofillHints: const [AutofillHints.givenName],
+                    validator: (v) => Validators.required(v, 'first name'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: LabeledField(
+                    label: 'Last name',
+                    autofillHints: const [AutofillHints.familyName],
+                    validator: (v) => Validators.required(v, 'last name'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const LabeledField(
+              label: 'Work email',
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: [AutofillHints.email],
+              validator: Validators.email,
+            ),
+            const SizedBox(height: 16),
+            const _NewPasswordField(),
+            const SizedBox(height: 26),
+            const _TermsCheckbox(),
+            const SizedBox(height: 26),
+            ElevatedButton(onPressed: () => _submit(context, onCreate), child: const Text('Create account')),
+            const SizedBox(height: 26),
+            _FooterLink('Already registered?', 'Sign in', onSignIn),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Password field with the four-segment strength meter from the design.
+class _NewPasswordField extends StatefulWidget {
+  const _NewPasswordField();
+
+  @override
+  State<_NewPasswordField> createState() => _NewPasswordFieldState();
+}
+
+class _NewPasswordFieldState extends State<_NewPasswordField> {
+  int _strength = 0;
+
+  static const _labels = ['Too short', 'Weak', 'Fair', 'Almost there', 'Strong'];
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _strength == 4
+        ? AppTheme.success
+        : _strength >= 2
+            ? AppTheme.warning
+            : AppTheme.danger;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Heading('Create your account', 'Takes about a minute. We verify your email before first sign-in.'),
-        const SizedBox(height: 26),
-        const Row(
+        LabeledField(
+          label: 'Password',
+          obscure: true,
+          autofillHints: const [AutofillHints.newPassword],
+          validator: Validators.newPassword,
+          onChanged: (v) => setState(() => _strength = Validators.passwordStrength(v)),
+        ),
+        const SizedBox(height: 10),
+        Row(
           children: [
-            Expanded(child: LabeledField(label: 'First name', autofillHints: [AutofillHints.givenName])),
-            SizedBox(width: 12),
-            Expanded(child: LabeledField(label: 'Last name', autofillHints: [AutofillHints.familyName])),
+            for (var i = 0; i < 4; i++) ...[
+              if (i > 0) const SizedBox(width: 5),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i < _strength ? color : AppTheme.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
-        const SizedBox(height: 16),
-        const LabeledField(
-            label: 'Work email', keyboardType: TextInputType.emailAddress, autofillHints: [AutofillHints.email]),
-        const SizedBox(height: 16),
-        const LabeledField(label: 'Password', obscure: true, autofillHints: [AutofillHints.newPassword]),
-        const SizedBox(height: 10),
-        const Text('Use 12 or more characters, mixed case and a number.',
-            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-        const SizedBox(height: 26),
-        const _TermsCheckbox(),
-        const SizedBox(height: 26),
-        ElevatedButton(onPressed: onCreate, child: const Text('Create account')),
-        const SizedBox(height: 26),
-        _FooterLink('Already registered?', 'Sign in', onSignIn),
+        const SizedBox(height: 6),
+        Text(
+          '${_labels[_strength]}. Use 12 or more characters, mixed case and a number.',
+          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+        ),
       ],
     );
   }
 }
 
-class _TermsCheckbox extends StatefulWidget {
+/// The terms checkbox must be ticked before an account can be created.
+class _TermsCheckbox extends StatelessWidget {
   const _TermsCheckbox();
 
   @override
-  State<_TermsCheckbox> createState() => _TermsCheckboxState();
-}
-
-class _TermsCheckboxState extends State<_TermsCheckbox> {
-  bool _agreed = true;
-
-  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => setState(() => _agreed = !_agreed),
-      child: Row(
+    return FormField<bool>(
+      initialValue: false,
+      validator: (v) => v == true ? null : 'Please accept the terms to continue.',
+      builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 22,
-            height: 22,
-            child: Checkbox(
-              value: _agreed,
-              onChanged: (v) => setState(() => _agreed = v ?? false),
-              activeColor: AppTheme.accent,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+          InkWell(
+            onTap: () => field.didChange(!(field.value ?? false)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: Checkbox(
+                    value: field.value ?? false,
+                    onChanged: field.didChange,
+                    activeColor: AppTheme.accent,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                  ),
+                ),
+                const SizedBox(width: 11),
+                const Expanded(
+                  child: Text(
+                    'I agree to the service terms and to FieldOps contacting me about my requests.',
+                    style: TextStyle(fontSize: 13, height: 1.5, color: AppTheme.textSecondary),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 11),
-          const Expanded(
-            child: Text(
-              'I agree to the service terms and to FieldOps contacting me about my requests.',
-              style: TextStyle(fontSize: 13, height: 1.5, color: AppTheme.textSecondary),
-            ),
-          ),
+          if (field.hasError) ...[
+            const SizedBox(height: 6),
+            Text(field.errorText!, style: const TextStyle(fontSize: 12, color: AppTheme.danger)),
+          ],
         ],
       ),
     );
@@ -363,39 +457,48 @@ class _ResetForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _Heading(
-          'Reset your password',
-          'Enter the email on your account. We will send a single-use link that expires in 30 minutes.',
-        ),
-        const SizedBox(height: 26),
-        const LabeledField(
-            label: 'Email', keyboardType: TextInputType.emailAddress, autofillHints: [AutofillHints.email]),
-        const SizedBox(height: 26),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          decoration: BoxDecoration(color: AppTheme.accentTint, borderRadius: BorderRadius.circular(AppTheme.radiusLg)),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info, size: 20, color: AppTheme.accent),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'If the address is registered you will get an email either way. We never confirm whether an account exists.',
-                  style: TextStyle(fontSize: 13, height: 1.55, color: AppTheme.accentHover),
-                ),
+    return Form(
+      child: Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Heading(
+              'Reset your password',
+              'Enter the email on your account. We will send a single-use link that expires in 30 minutes.',
+            ),
+            const SizedBox(height: 26),
+            const LabeledField(
+              label: 'Email',
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: [AutofillHints.email],
+              validator: Validators.email,
+            ),
+            const SizedBox(height: 26),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              decoration:
+                  BoxDecoration(color: AppTheme.accentTint, borderRadius: BorderRadius.circular(AppTheme.radiusLg)),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info, size: 20, color: AppTheme.accent),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'If the address is registered you will get an email either way. We never confirm whether an account exists.',
+                      style: TextStyle(fontSize: 13, height: 1.55, color: AppTheme.accentHover),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 26),
+            ElevatedButton(onPressed: () => _submit(context, onSend), child: const Text('Send reset link')),
+            const SizedBox(height: 26),
+            _FooterLink('', 'Back to sign in', onBack),
+          ],
         ),
-        const SizedBox(height: 26),
-        ElevatedButton(onPressed: onSend, child: const Text('Send reset link')),
-        const SizedBox(height: 26),
-        _FooterLink('', 'Back to sign in', onBack),
-      ],
+      ),
     );
   }
 }

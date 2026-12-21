@@ -2,6 +2,7 @@ import 'package:fieldops_app/app/app_state.dart';
 import 'package:fieldops_app/main.dart';
 import 'package:fieldops_app/models/service_request.dart';
 import 'package:fieldops_app/models/user_role.dart';
+import 'package:fieldops_app/screens/auth/validators.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -96,5 +97,24 @@ void main() {
     state.setStatus('SR-4818', RequestStatus.resolved);
     expect(state.byId('SR-4818')!.slaState(now), isNull);
     expect(formatDuration(const Duration(hours: 2, minutes: 14)), '2h 14m');
+  });
+
+  testWidgets('registration shows errors and does not submit until the form is valid', (tester) async {
+    final state = AppState();
+    await _pumpAt(tester, const Size(1440, 960), state);
+    await tester.tap(find.text('Create one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your first name.'), findsOneWidget);
+    expect(find.text('Please accept the terms to continue.'), findsOneWidget);
+    expect(state.signedIn, isFalse);
+  });
+
+  test('password strength and email rules', () {
+    expect(Validators.passwordStrength('short'), 1);
+    expect(Validators.newPassword('Fieldops2026!x'), isNull);
+    expect(Validators.email('not-an-email'), isNotNull);
+    expect(Validators.email('a.sohail@meridian.co'), isNull);
   });
 }
