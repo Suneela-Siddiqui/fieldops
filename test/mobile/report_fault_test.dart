@@ -62,4 +62,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Which equipment has the fault?'), findsOneWidget);
   });
+
+  testWidgets('photos upload, a failed one can be retried, then they go with the request', (tester) async {
+    final state = AppState()..signIn(UserRole.customer);
+    await pumpMobile(tester, state);
+
+    await tester.tap(find.text('Report a fault'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rooftop unit RTU-04'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Blowing warm air since this morning.');
+    await tester.tap(find.text('Add photos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Up to 6 photos, 10 MB each'), findsOneWidget);
+
+    await tester.tap(find.text('Take photo'));
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(find.text('17%'), findsOneWidget);
+    expect(find.text('Uploading…'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Uploaded'), findsOneWidget);
+
+    await tester.tap(find.text('Choose from library'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose from library'));
+    await tester.pumpAndSettle();
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.text('Retry or remove the photo that failed to send.'), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Submit request')).onPressed, isNull);
+
+    await tester.tap(find.text('Connection lost — tap to retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Uploaded'), findsNWidgets(3));
+
+    await tester.tap(find.text('Submit request'));
+    await tester.pumpAndSettle();
+    expect(state.visibleRequests.first.attachments.map((a) => a.fileName),
+        ['IMG_4471.jpg', 'IMG_4472.jpg', 'IMG_4473.jpg']);
+  });
 }
