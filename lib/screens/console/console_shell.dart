@@ -9,6 +9,7 @@ import '../create_request_screen.dart';
 import 'queue_view.dart';
 import 'request_detail_view.dart';
 import 'customers_view.dart';
+import 'reports_view.dart';
 import 'schedule_view.dart';
 import 'technicians_view.dart';
 
@@ -75,6 +76,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.schedule => (navLabel, 'Booked technician visits, soonest first'),
             Section.technicians => (navLabel, 'Skills, availability and workload for every engineer'),
             Section.customers => (navLabel, 'Accounts, sites and their requests'),
+            Section.reports => (navLabel, 'How the service desk is performing right now'),
             _ => (navLabel, 'Coming in a later sprint'),
           };
 
@@ -85,6 +87,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.schedule => ScheduleView(onOpen: _open),
             Section.technicians => TechniciansView(onOpen: _open),
             Section.customers => CustomersView(onShowRequests: _showRequestsFor),
+            Section.reports => const ReportsView(),
             _ => _PlaceholderView(title: navLabel),
           };
 

@@ -3,6 +3,7 @@ import 'package:fieldops_app/main.dart';
 import 'package:fieldops_app/models/service_request.dart';
 import 'package:fieldops_app/models/user_role.dart';
 import 'package:fieldops_app/screens/auth/validators.dart';
+import 'package:fieldops_app/screens/console/reports_view.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -187,5 +188,14 @@ void main() {
     expect(state.byId('SR-4818')!.parts.single.quantity, 3);
     state.setPartQuantity('SR-4818', 'Pressure relief valve', 0);
     expect(state.byId('SR-4818')!.parts, isEmpty);
+  });
+
+  test('service report counts and SLA compliance', () {
+    final now = DateTime.now();
+    final report = ServiceReport.from(AppState().allRequests, now);
+    expect(report.open + report.resolved, AppState().allRequests.length);
+    expect(report.overdue, 1); // SR-4818
+    expect(report.slaCompliance, 80); // 4 of 5 requests with an SLA are on time
+    expect(report.openByPriority['Urgent'], 1);
   });
 }
