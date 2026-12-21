@@ -70,6 +70,31 @@ extension RequestCategoryX on RequestCategory {
         RequestCategory.electrical => 'Electrical',
       };
 
+  /// Service checklist for this kind of job (PRACFIELD-27).
+  List<ChecklistItem> get checklist => switch (this) {
+        RequestCategory.hvac => const [
+            ChecklistItem('Isolate power to the unit'),
+            ChecklistItem('Check refrigerant pressures'),
+            ChecklistItem('Inspect and clean filters', required: false),
+            ChecklistItem('Test thermostat response'),
+            ChecklistItem('Confirm normal operation with the customer'),
+          ],
+        RequestCategory.plumbing => const [
+            ChecklistItem('Isolate the water supply'),
+            ChecklistItem('Check joints and valves for leaks'),
+            ChecklistItem('Test system pressure'),
+            ChecklistItem('Clean up the work area', required: false),
+            ChecklistItem('Confirm normal operation with the customer'),
+          ],
+        RequestCategory.electrical => const [
+            ChecklistItem('Isolate and lock off the circuit'),
+            ChecklistItem('Prove the circuit is dead'),
+            ChecklistItem('Inspect wiring and terminals'),
+            ChecklistItem('Test breaker / RCD operation', required: false),
+            ChecklistItem('Confirm normal operation with the customer'),
+          ],
+      };
+
   IconData get icon => switch (this) {
         RequestCategory.hvac => Icons.ac_unit,
         RequestCategory.plumbing => Icons.water_drop_outlined,
@@ -133,6 +158,15 @@ extension ActivityKindX on ActivityKind {
         ActivityKind.statusChange => AppTheme.success,
         ActivityKind.waiting => AppTheme.borderInput,
       };
+}
+
+class ChecklistItem {
+  final String label;
+
+  /// Required items must be ticked before the job can be resolved.
+  final bool required;
+
+  const ChecklistItem(this.label, {this.required = true});
 }
 
 class Activity {
@@ -240,6 +274,9 @@ class ServiceRequest {
 
   /// The technician's diagnosis of the fault (PRACFIELD-26).
   final String? diagnosis;
+
+  /// Labels of the checklist items the technician has ticked (PRACFIELD-27).
+  final Set<String> checksDone;
   final List<Attachment> attachments;
   final List<Activity> activity;
 
@@ -261,6 +298,7 @@ class ServiceRequest {
     this.scheduledFor,
     this.startedAt,
     this.diagnosis,
+    this.checksDone = const {},
     this.attachments = const [],
     this.activity = const [],
   });
@@ -286,6 +324,13 @@ class ServiceRequest {
           Activity(ActivityKind.created, 'Request created', 'Reported by ${contact.name}, ${contact.role}.',
               raisedFull.replaceFirst('Raised ', ''))
         ];
+
+  /// Required checklist items not yet ticked.
+  List<ChecklistItem> get missingChecks =>
+      category.checklist.where((c) => c.required && !checksDone.contains(c.label)).toList();
+
+  bool get canResolve => missingChecks.isEmpty;
+
   String get meta => '${equipment.tag} · $raised';
 
   ServiceRequest copyWith({
@@ -296,6 +341,7 @@ class ServiceRequest {
     DateTime? scheduledFor,
     DateTime? startedAt,
     String? diagnosis,
+    Set<String>? checksDone,
   }) {
     return ServiceRequest(
       id: id,
@@ -315,6 +361,7 @@ class ServiceRequest {
       scheduledFor: scheduledFor ?? this.scheduledFor,
       startedAt: startedAt ?? this.startedAt,
       diagnosis: diagnosis ?? this.diagnosis,
+      checksDone: checksDone ?? this.checksDone,
       attachments: attachments,
       activity: activity ?? this.activity,
     );

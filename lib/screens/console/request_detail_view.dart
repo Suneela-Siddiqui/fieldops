@@ -270,8 +270,13 @@ class _Actions extends StatelessWidget {
             OutlinedButton(
                 onPressed: () => app.setStatus(request.id, RequestStatus.partsHold),
                 child: const Text('Waiting on parts')),
-            FilledButton(
-                onPressed: () => app.setStatus(request.id, RequestStatus.resolved), child: const Text('Mark resolved')),
+            Tooltip(
+              message: request.canResolve ? '' : 'Finish the required checklist items first',
+              child: FilledButton(
+                onPressed: request.canResolve ? () => app.setStatus(request.id, RequestStatus.resolved) : null,
+                child: const Text('Mark resolved'),
+              ),
+            ),
           ],
         ],
     };

@@ -190,8 +190,20 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-27: tick or untick a checklist item while the job is open.
+  void setCheck(String id, String label, bool done) {
+    _update(id, (r) {
+      if (!r.status.isOpen) return r;
+      final next = {...r.checksDone};
+      done ? next.add(label) : next.remove(label);
+      return r.copyWith(checksDone: next);
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
+      // A job can't be resolved until its required checklist items are done.
+      if (status == RequestStatus.resolved && !r.canResolve) return r;
       final history = [
         ...r.timeline,
         Activity(ActivityKind.statusChange, 'Marked ${status.label.toLowerCase()}', 'Updated by $demoTechnician.',
