@@ -200,6 +200,34 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// PRACFIELD-28: add a part, or top up the quantity if it's already listed.
+  void addPart(String id, String name, int quantity) {
+    final clean = name.trim();
+    if (clean.isEmpty || quantity < 1) return;
+    _update(id, (r) {
+      if (!r.status.isOpen) return r;
+      final i = r.parts.indexWhere((p) => p.name.toLowerCase() == clean.toLowerCase());
+      final parts = [...r.parts];
+      i == -1 ? parts.add(PartUsed(clean, quantity)) : parts[i] = PartUsed(parts[i].name, parts[i].quantity + quantity);
+      return r.copyWith(
+        parts: parts,
+        activity: [...r.timeline, Activity(ActivityKind.note, 'Part added', '$quantity × $clean', 'Just now')],
+      );
+    });
+  }
+
+  /// Change a part's quantity; zero removes it.
+  void setPartQuantity(String id, String name, int quantity) {
+    _update(id, (r) {
+      if (!r.status.isOpen) return r;
+      final parts = [
+        for (final p in r.parts)
+          if (p.name != name) p else if (quantity > 0) PartUsed(p.name, quantity),
+      ];
+      return r.copyWith(parts: parts);
+    });
+  }
+
   void setStatus(String id, RequestStatus status) {
     _update(id, (r) {
       // A job can't be resolved until its required checklist items are done.
