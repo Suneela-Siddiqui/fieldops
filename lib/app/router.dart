@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../screens/auth/auth_screen.dart';
 import '../screens/console/console_shell.dart';
+import '../screens/mobile/mobile_auth_screen.dart';
 import '../screens/mobile/mobile_shell.dart';
 import 'app_state.dart';
 
@@ -36,6 +37,8 @@ GoRouter buildRouter(AppState state, {bool mobile = false}) {
   Page<void> page(GoRouterState s, Widget child) =>
       kIsWeb ? NoTransitionPage(key: s.pageKey, child: child) : MaterialPage(key: s.pageKey, child: child);
 
+  Widget auth(AuthMode mode) => mobile ? MobileAuthScreen(mode: mode) : AuthScreen(mode: mode);
+
   Widget shell(Section section, [String? requestId]) => mobile
       ? MobileShell(section: section, requestId: requestId)
       : ConsoleShell(section: section, requestId: requestId);
@@ -58,15 +61,15 @@ GoRouter buildRouter(AppState state, {bool mobile = false}) {
       GoRoute(path: '/', redirect: (_, __) => AppRoutes.requests),
       GoRoute(
         path: AppRoutes.signIn,
-        pageBuilder: (_, s) => page(s, const AuthScreen(mode: AuthMode.login)),
+        pageBuilder: (_, s) => page(s, auth(AuthMode.login)),
       ),
       GoRoute(
         path: AppRoutes.register,
-        pageBuilder: (_, s) => page(s, const AuthScreen(mode: AuthMode.register)),
+        pageBuilder: (_, s) => page(s, auth(AuthMode.register)),
       ),
       GoRoute(
         path: AppRoutes.resetPassword,
-        pageBuilder: (_, s) => page(s, const AuthScreen(mode: AuthMode.reset)),
+        pageBuilder: (_, s) => page(s, auth(AuthMode.reset)),
       ),
       GoRoute(
         path: AppRoutes.requests,

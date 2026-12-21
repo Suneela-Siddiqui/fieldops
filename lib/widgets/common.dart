@@ -203,6 +203,9 @@ class LabeledField extends StatelessWidget {
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
 
+  /// Shown inside the field on the right, such as a Show / Hide toggle.
+  final Widget? suffix;
+
   const LabeledField({
     super.key,
     required this.label,
@@ -214,6 +217,7 @@ class LabeledField extends StatelessWidget {
     this.autofillHints,
     this.validator,
     this.onChanged,
+    this.suffix,
   });
 
   @override
@@ -239,7 +243,11 @@ class LabeledField extends StatelessWidget {
           validator: validator,
           onChanged: onChanged,
           style: const TextStyle(fontSize: 15),
-          decoration: InputDecoration(hintText: hint),
+          decoration: InputDecoration(
+            hintText: hint,
+            suffixIcon: suffix == null ? null : Padding(padding: const EdgeInsets.only(right: 6), child: suffix),
+            suffixIconConstraints: const BoxConstraints(minHeight: 40),
+          ),
         ),
       ],
     );
