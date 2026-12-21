@@ -35,6 +35,20 @@ extension RequestStatusX on RequestStatus {
   bool get isOpen => this != RequestStatus.resolved;
 }
 
+/// How a technician's visit ended (PRACFIELD-47).
+enum VisitOutcome { fixed, needsParts, notAFault }
+
+extension VisitOutcomeX on VisitOutcome {
+  String get label => switch (this) {
+        VisitOutcome.fixed => 'Fixed on this visit',
+        VisitOutcome.needsParts => 'Needs parts — return visit',
+        VisitOutcome.notAFault => 'Not a fault — advised customer',
+      };
+
+  /// The customer signs for work done; a parts hold needs no signature yet.
+  bool get needsSignature => this != VisitOutcome.needsParts;
+}
+
 enum Priority { urgent, high, normal, low }
 
 extension PriorityX on Priority {

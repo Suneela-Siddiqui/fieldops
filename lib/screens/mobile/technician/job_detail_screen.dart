@@ -93,7 +93,11 @@ class JobDetailScreen extends StatelessWidget {
 List<String> accessNotes(ServiceRequest r) {
   final pattern = RegExp(r'access|key|harness|reception|stairwell|gate|code', caseSensitive: false);
   Set<String> words(String s) => RegExp(r'[a-z0-9]{3,}').allMatches(s.toLowerCase()).map((m) => m[0]!).toSet();
-  final texts = [r.description, for (final a in r.timeline) if (a.kind == ActivityKind.note) a.body];
+  final texts = [
+    r.description,
+    for (final a in r.timeline)
+      if (a.kind == ActivityKind.note) a.body
+  ];
   final kept = <String>[];
   for (final text in texts) {
     for (final raw in text.replaceAll('"', '').split(RegExp(r'(?<=\.)\s+'))) {

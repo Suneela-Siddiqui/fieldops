@@ -14,6 +14,7 @@ import '../console/schedule_view.dart';
 import 'customer/customer_request_detail.dart';
 import 'customer/my_requests_view.dart';
 import 'customer/report_fault_screen.dart';
+import 'technician/close_job_screen.dart';
 import 'technician/job_detail_screen.dart';
 import 'technician/todays_jobs_view.dart';
 
@@ -40,7 +41,21 @@ class MobileShell extends StatelessWidget {
       void back() => context.go(AppRoutes.requests);
       return role == UserRole.customer
           ? CustomerRequestDetail(requestId: id, onBack: back)
-          : JobDetailScreen(requestId: id, onBack: back);
+          : JobDetailScreen(
+              requestId: id,
+              onBack: back,
+              onClose: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (page) => CloseJobScreen(
+                    requestId: id,
+                    onClosed: () {
+                      Navigator.of(page).pop();
+                      back();
+                    },
+                  ),
+                ),
+              ),
+            );
     }
 
     final nav = role.nav;
