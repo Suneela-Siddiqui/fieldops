@@ -52,6 +52,12 @@ console in the browser and a thumb-friendly layout on a phone.
 - Customer sign in with Face ID / fingerprint button, create account, reset password with resend countdown (PRACFIELD-39)
 - Technician sign in with engineer ID (PRACFIELD-40)
 
+**Sprint 7: Customer app (Android + iOS)**
+- My requests with All / Open / Resolved tabs and a Report a fault button (PRACFIELD-41)
+- Report a fault in three steps: equipment, description and urgency, photos (PRACFIELD-42)
+- Photo uploads with progress, a failed upload you can retry, up to 6 photos (PRACFIELD-43)
+- Request detail: engineer with Call, key facts, progress tracker, notes to the engineer (PRACFIELD-44)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
