@@ -63,6 +63,10 @@ console in the browser and a thumb-friendly layout on a phone.
 - Job detail: site access notes, reported problem, photos, equipment history, evidence (camera, serial check, parts), job sheet, Start work (PRACFIELD-46)
 - Close the job: outcome, what was done, after photos, customer signature (PRACFIELD-47)
 
+**Sprint 9: Device features and release builds**
+- Real camera and photo library, Call opens the dialer, Navigate opens maps (PRACFIELD-48)
+- Android release signing from a local key, iOS signing steps, store builds (PRACFIELD-49)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
@@ -104,7 +108,7 @@ assets/fonts/                  Plus Jakarta Sans and IBM Plex Mono (SIL OFL), bu
 
 ## Running it
 
-Requires Flutter 3.27 or newer.
+Requires Flutter 3.27 or newer (the camera and link plugins pick versions that match your Flutter).
 
 ```
 flutter pub get
@@ -113,7 +117,12 @@ flutter run                # a connected Android or iOS device / simulator (phon
 flutter run -d chrome --dart-define=FIELDOPS_MOBILE=true   # the phone app in a browser
 flutter test               # widget tests at desktop and phone sizes
 flutter build web          # production web build in build/web
+flutter build appbundle    # Android release for Google Play
+flutter build ipa          # iOS release for the App Store
 ```
+
+Signing keys, store builds and what the app asks the phone for are in
+[docs/mobile-release.md](docs/mobile-release.md).
 
 ## Design
 

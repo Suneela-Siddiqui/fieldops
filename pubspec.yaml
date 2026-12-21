@@ -1,7 +1,7 @@
 name: fieldops_app
 description: FieldOps — field service management app (customers, dispatchers, technicians).
 publish_to: 'none'
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
