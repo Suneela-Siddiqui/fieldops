@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pricing · FieldOps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container">
+      <a class="logo" href="index.html" aria-label="FieldOps home"><span class="logo-mark" aria-hidden="true"></span>FieldOps</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a href="index.html#how-it-works">How it works</a>
+        <a href="index.html#dispatchers">For dispatchers</a>
+        <a href="index.html#engineers">For engineers</a>
+        <a href="pricing.html" class="is-active" aria-current="page">Pricing</a>
+        <a class="nav-only-mobile" href="#">Sign in</a>
+      </nav>
+      <div class="header-actions">
+        <a class="sign-in" href="#">Sign in</a>
+        <a class="btn btn-primary" href="demo.html">Book a demo</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero container">
+      <p class="eyebrow">Pricing</p>
+      <h1 class="h1">Pay per engineer. Dispatchers and customers are free.</h1>
+      <p class="lede">Every plan includes the web app for dispatch, the customer app and the technician app on Android and iOS.</p>
+      <div class="billing-toggle" role="group" aria-label="Billing period">
+        <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" data-period="yearly" aria-pressed="false">Yearly <span class="save">Save 20%</span></button>
+      </div>
+    </section>
+
+    <section class="container plans" aria-label="Plans">
+      <article class="plan">
+        <h2>Starter</h2>
+        <p class="plan-for">For a small team getting off spreadsheets.</p>
+        <p class="price"><span class="amount" data-monthly="£29" data-yearly="£23">£29</span><span class="per">per engineer / month</span></p>
+        <p class="billed" data-monthly="Billed monthly" data-yearly="Billed yearly at £276 per engineer">Billed monthly</p>
+        <a class="btn btn-outline btn-block" href="demo.html?plan=starter">Start with Starter</a>
+        <ul class="plan-features">
+          <li>Up to 10 engineers</li>
+          <li>Request queue with SLA clock</li>
+          <li>Customer app with photo reporting</li>
+          <li>Technician app with on-site sign-off</li>
+          <li>Email support</li>
+        </ul>
+      </article>
+      <article class="plan plan-featured">
+        <p class="plan-badge">Most popular</p>
+        <h2>Team</h2>
+        <p class="plan-for">For dispatch teams running several sites.</p>
+        <p class="price"><span class="amount" data-monthly="£49" data-yearly="£39">£49</span><span class="per">per engineer / month</span></p>
+        <p class="billed" data-monthly="Billed monthly" data-yearly="Billed yearly at £468 per engineer">Billed monthly</p>
+        <a class="btn btn-primary btn-block" href="demo.html?plan=team">Book a demo</a>
+        <ul class="plan-features">
+          <li>Everything in Starter</li>
+          <li>Unlimited engineers</li>
+          <li>Suggested engineers by skill and distance</li>
+          <li>Parts tracking and invoices</li>
+          <li>Reports and SLA compliance</li>
+          <li>Priority support</li>
+        </ul>
+      </article>
+      <article class="plan">
+        <h2>Enterprise</h2>
+        <p class="plan-for">For national service operations.</p>
+        <p class="price"><span class="amount">Custom</span></p>
+        <p class="billed">Volume pricing and annual contracts</p>
+        <a class="btn btn-outline btn-block" href="demo.html?topic=sales">Talk to sales</a>
+        <ul class="plan-features">
+          <li>Everything in Team</li>
+          <li>Single sign-on (SAML)</li>
+          <li>API and ERP integration</li>
+          <li>Dedicated success manager</li>
+          <li>99.9% uptime SLA</li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="section container faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="h2 h2-sm">Questions</h2>
+      <details>
+        <summary>Who counts as an engineer?</summary>
+        <p>Anyone who signs in to the technician app in a month. Dispatchers, managers and your customers are free and unlimited.</p>
+      </details>
+      <details>
+        <summary>Can we try it before we commit?</summary>
+        <p>Yes. Book a demo and we set up a 14-day trial with your own queue and equipment list. No card needed.</p>
+      </details>
+      <details>
+        <summary>Do engineers need signal on site?</summary>
+        <p>No. The technician app works offline and syncs notes, photos and signatures when the phone reconnects.</p>
+      </details>
+      <details>
+        <summary>Can we move from monthly to yearly later?</summary>
+        <p>Any time. We credit what is left of your month against the first year.</p>
+      </details>
+    </section>
+
+    <section class="section container cta-wrap" aria-labelledby="cta-title">
+      <div class="cta">
+        <h2 id="cta-title">Not sure which plan fits?</h2>
+        <p>Tell us how many engineers and sites you run and we will suggest one.</p>
+        <div class="btn-row"><a class="btn btn-primary btn-lg btn-glow" href="demo.html?topic=sales">Talk to sales</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span>FieldOps</a>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html#how-it-works">Product</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="#">Security</a>
+        <a href="#">Status</a>
+        <a href="demo.html">Contact</a>
+      </nav>
+      <p class="copyright">© 2026 FieldOps</p>
+    </div>
+  </footer>
+
+  <script src="js/site.js" defer></script>
+  <script src="js/pricing.js" defer></script>
+</body>
+</html>
