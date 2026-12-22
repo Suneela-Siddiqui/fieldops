@@ -318,3 +318,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   .demo .h1 { font-size: 32px; }
   .form-card { padding: 22px 18px; }
 }
+
+/* 404 */
+.not-found { padding-top: 120px; padding-bottom: 140px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; }
+.not-found-code { font-size: 14px; color: var(--teal-dark); background: var(--teal-tint); padding: 6px 12px; border-radius: 99px; }
+.not-found .btn-row { justify-content: center; padding-top: 8px; }
