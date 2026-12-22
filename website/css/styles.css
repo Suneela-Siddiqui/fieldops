@@ -289,3 +289,32 @@ ul { margin: 0; padding: 0; list-style: none; }
   .h1 { font-size: 34px; }
   .page-hero { padding-top: 48px; }
 }
+
+/* Book a demo */
+.demo { padding-top: 72px; padding-bottom: 96px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 56px; align-items: start; }
+.demo-copy { display: flex; flex-direction: column; gap: 20px; padding-top: 12px; }
+.demo .h1 { font-size: 42px; }
+.form-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 32px; box-shadow: 0 16px 40px rgba(16,24,40,0.08); }
+#demo-form { display: flex; flex-direction: column; gap: 18px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 600; color: var(--ink-3); }
+.optional { font-weight: 400; color: var(--grey-3); }
+.field input, .field select, .field textarea { font: inherit; font-size: 15px; color: var(--ink); padding: 11px 13px; border: 1px solid #D0D5DD; border-radius: 10px; background: #fff; width: 100%; }
+.field textarea { resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(14,124,134,0.15); }
+.field [aria-invalid="true"] { border-color: var(--red); }
+.field [aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(180,35,24,0.12); border-color: var(--red); }
+.error { font-size: 13px; color: var(--red); min-height: 0; }
+.error:empty { display: none; }
+.form-note { font-size: 13px; color: var(--grey-3); text-align: center; }
+.form-success { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 24px 0; outline: none; }
+#demo-form[hidden], .form-success[hidden] { display: none; }
+.success-mark { width: 48px; height: 48px; border-radius: 50%; background: var(--green-bg); color: var(--green); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.form-success h2 { font-size: 24px; letter-spacing: -0.03em; }
+.form-success p { font-size: 15px; line-height: 1.6; color: var(--grey-2); max-width: 340px; }
+
+@media (max-width: 600px) {
+  .demo { padding-top: 40px; padding-bottom: 64px; gap: 32px; grid-template-columns: 1fr; }
+  .demo .h1 { font-size: 32px; }
+  .form-card { padding: 22px 18px; }
+}
