@@ -1,0 +1,81 @@
+/* FieldOps marketing site. Tokens follow the FieldOps design system. */
+:root {
+  --teal: #0E7C86;
+  --teal-dark: #0A5A61;
+  --teal-tint: #E6F4F5;
+  --teal-light: #7CD4DE;
+  --ink: #101828;
+  --ink-2: #1D2939;
+  --ink-3: #344054;
+  --grey-1: #475467;
+  --grey-2: #667085;
+  --grey-3: #98A2B3;
+  --line: #E4E7EC;
+  --line-soft: #F2F4F7;
+  --surface: #F7F8FA;
+  --amber: #B54708;
+  --amber-bg: #FFFAF0;
+  --red: #B42318;
+  --red-bg: #FEF3F2;
+  --green: #067647;
+  --green-bg: #ECFDF3;
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --max: 1160px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--teal); text-decoration: none; }
+a:hover { color: var(--teal-dark); }
+h1, h2, h3, p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+.mono { font-family: var(--mono); }
+
+.container { max-width: var(--max); margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+.skip-link { position: absolute; left: -999px; top: 8px; background: var(--teal); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 100; }
+.skip-link:focus { left: 8px; color: #fff; }
+
+.logo { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; letter-spacing: -0.025em; font-size: 17px; }
+.logo:hover { color: var(--ink); }
+.logo-mark { width: 28px; height: 28px; border-radius: 9px; background: var(--teal); display: block; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; font-family: inherit; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+.btn-primary { background: var(--teal); color: #fff; }
+.btn-primary:hover { background: var(--teal-dark); color: #fff; }
+.btn-ghost-dark { border-color: var(--ink-3); color: #fff; }
+.btn-ghost-dark:hover { border-color: var(--grey-2); color: #fff; }
+.btn-lg { font-size: 16px; padding: 15px 24px; border-radius: 12px; }
+.btn-glow { box-shadow: 0 8px 20px rgba(14,124,134,0.3); }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* Header */
+.site-header { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.site-header .container { padding-top: 16px; padding-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.site-nav { display: flex; gap: 26px; font-size: 14px; font-weight: 500; }
+.site-nav a { color: var(--grey-1); }
+.site-nav a:hover { color: var(--ink); }
+.header-actions { display: flex; gap: 10px; align-items: center; }
+.sign-in { font-size: 14px; font-weight: 600; color: var(--ink-3); padding: 10px 8px; }
+
+/* Footer */
+.site-footer { border-top: 1px solid var(--line); }
+.site-footer .container { padding-top: 36px; padding-bottom: 48px; display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; align-items: center; }
+.site-footer .logo { font-size: 15px; letter-spacing: -0.02em; }
+.site-footer .logo-mark { width: 24px; height: 24px; border-radius: 8px; }
+.footer-links { display: flex; gap: 24px; font-size: 14px; flex-wrap: wrap; }
+.footer-links a { color: var(--grey-2); }
+.footer-links a:hover { color: var(--ink); }
+.copyright { font-size: 13px; color: var(--grey-3); }
+
+@media (max-width: 860px) {
+  .site-nav { display: none; }
+}
