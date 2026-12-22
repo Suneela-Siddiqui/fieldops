@@ -79,3 +79,49 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 860px) {
   .site-nav { display: none; }
 }
+
+/* Status pills */
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 99px; white-space: nowrap; }
+.pill-teal { color: var(--teal-dark); background: var(--teal-tint); }
+.pill-grey { color: var(--ink-3); background: var(--line-soft); }
+.pill-amber { color: var(--amber); background: var(--amber-bg); }
+.pill-red { color: var(--red); background: var(--red-bg); }
+.pill-green { color: var(--green); background: var(--green-bg); }
+
+/* Hero */
+.hero { background: var(--ink); color: #fff; overflow: hidden; }
+.hero-grid { padding-top: 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 56px; align-items: center; }
+.hero-copy { display: flex; flex-direction: column; gap: 26px; padding-bottom: 48px; }
+.eyebrow-pill { display: inline-flex; align-self: flex-start; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 99px; background: var(--ink-2); font-size: 13px; font-weight: 600; color: var(--teal-light); }
+.eyebrow-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.hero h1 { font-size: 56px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; text-wrap: pretty; }
+.hero-lede { font-size: 19px; line-height: 1.6; color: var(--grey-3); max-width: 480px; text-wrap: pretty; }
+.btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-stats { display: flex; gap: 34px; padding-top: 10px; flex-wrap: wrap; margin: 0; }
+.hero-stats div { display: flex; flex-direction: column-reverse; }
+.hero-stats dd { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+.hero-stats dt { font-size: 13px; color: var(--grey-3); margin-top: 2px; }
+
+.hero-visual { display: flex; justify-content: center; padding-top: 24px; align-self: end; }
+.phone { width: 320px; height: 600px; border: 9px solid var(--ink-2); border-bottom: 0; border-radius: 44px 44px 0 0; overflow: hidden; background: var(--surface); display: flex; flex-direction: column; box-shadow: 0 -10px 60px rgba(14,124,134,0.18); color: var(--ink); }
+.phone-status { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.phone-status .mono { font-weight: 400; letter-spacing: -0.05em; }
+.phone-head { padding: 4px 20px 14px; }
+.phone-title { font-size: 21px; font-weight: 700; letter-spacing: -0.03em; }
+.phone-sub { font-size: 13px; color: var(--grey-2); margin-top: 2px; }
+.phone-list { flex: 1; overflow: hidden; padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.req-card { background: #fff; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(16,24,40,0.08); }
+.req-top { display: flex; justify-content: space-between; align-items: center; }
+.req-id { font-size: 12px; color: var(--grey-2); }
+.req-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.req-meta { font-size: 12px; color: var(--grey-3); }
+.phone-cta { padding: 14px 20px 22px; }
+.phone-cta span { display: block; background: var(--teal); color: #fff; text-align: center; padding: 15px; font-size: 15px; font-weight: 600; border-radius: 14px; }
+
+@media (max-width: 600px) {
+  .container { padding-left: 20px; padding-right: 20px; }
+  .hero-grid { padding-top: 56px; grid-template-columns: 1fr; gap: 24px; }
+  .hero h1 { font-size: 42px; }
+  .hero-lede { font-size: 17px; }
+  .phone { width: 290px; height: 520px; }
+}
