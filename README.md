@@ -67,9 +67,41 @@ console in the browser and a thumb-friendly layout on a phone.
 - Real camera and photo library, Call opens the dialer, Navigate opens maps (PRACFIELD-48)
 - Android release signing from a local key, iOS signing steps, store builds (PRACFIELD-49)
 
+**Sprint 10: Website landing page**
+- Header, footer and design tokens (PRACFIELD-50), hero with the phone mockup (PRACFIELD-51)
+- How it works (PRACFIELD-52), For dispatchers (PRACFIELD-53), For engineers (PRACFIELD-54)
+- Outcomes and the closing call to action (PRACFIELD-55)
+
+**Sprint 11: Website pages and launch**
+- Mobile menu and section links (PRACFIELD-56), pricing page (PRACFIELD-57)
+- Book a demo form with inline validation (PRACFIELD-58)
+- SEO and social card, favicon, sitemap, 404 page (PRACFIELD-59), GitHub Pages deploy (PRACFIELD-60)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
+
+## Website
+
+The marketing site lives in `website/`: plain HTML, CSS and a little JavaScript, no build step.
+Open `website/index.html` in a browser to see it. Pushing to `main` publishes it to
+GitHub Pages with `.github/workflows/website.yml`, at
+https://suneela-siddiqui.github.io/fieldops/.
+
+| Home | Pricing | Phone |
+| --- | --- | --- |
+| ![Website home](docs/screenshots/website-home.png) | ![Pricing page](docs/screenshots/website-pricing.png) | ![Website on a phone](docs/screenshots/website-phone.png) |
+
+```
+website/
+  index.html       Landing page: hero, how it works, dispatchers, engineers, outcomes
+  pricing.html     Plans with a monthly / yearly toggle and FAQ
+  demo.html        Book a demo / Talk to sales form (validates in the browser; no backend yet)
+  404.html         Shown by GitHub Pages for any missing path
+  css/styles.css   Design tokens and all page styles
+  js/              Mobile menu, pricing toggle, demo form
+  img/             Favicon and the social card
+```
 
 ## Responsive layout
 
