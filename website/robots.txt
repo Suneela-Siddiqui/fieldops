@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://suneela-siddiqui.github.io/fieldops/sitemap.xml
