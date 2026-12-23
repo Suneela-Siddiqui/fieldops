@@ -30,7 +30,7 @@ class BrandMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CustomPaint(size: Size.square(size), painter: const _LogoMarkPainter()),
+        LogoMark(size: size),
         const SizedBox(width: 12),
         Text(
           'FieldOps',
@@ -40,6 +40,17 @@ class BrandMark extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The Fast F mark on its own, for places too small for the name.
+class LogoMark extends StatelessWidget {
+  final double size;
+
+  const LogoMark({super.key, this.size = 28});
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: const _LogoMarkPainter());
 }
 
 /// Draws the Fast F on its teal tile. The points are on the 64-unit grid of

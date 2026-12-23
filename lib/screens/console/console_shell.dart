@@ -396,7 +396,7 @@ class _NarrowLayout extends StatelessWidget {
         leadingWidth: inDetail ? null : 48,
         leading: inDetail
             ? IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back', onPressed: onBack)
-            : const Padding(padding: EdgeInsets.fromLTRB(16, 14, 4, 14), child: _MiniMark()),
+            : const Padding(padding: EdgeInsets.fromLTRB(16, 14, 4, 14), child: LogoMark()),
         title: Text(title),
         actions: [
           PopupMenuButton<Object>(
@@ -438,17 +438,6 @@ class _NarrowLayout extends StatelessWidget {
           for (final n in nav) NavigationDestination(icon: Icon(_iconFor(n.section)), label: n.shortLabel),
         ],
       ),
-    );
-  }
-}
-
-class _MiniMark extends StatelessWidget {
-  const _MiniMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(8)),
     );
   }
 }
