@@ -45,7 +45,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .logo { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; letter-spacing: -0.025em; font-size: 17px; }
 .logo:hover { color: var(--ink); }
-.logo-mark { width: 28px; height: 28px; border-radius: 9px; background: var(--teal); display: block; }
+.logo-mark { width: 28px; height: 28px; background: url(../img/favicon.svg) center / contain no-repeat; display: block; }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; font-family: inherit; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s; }
@@ -70,7 +70,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .site-footer { border-top: 1px solid var(--line); }
 .site-footer .container { padding-top: 36px; padding-bottom: 48px; display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; align-items: center; }
 .site-footer .logo { font-size: 15px; letter-spacing: -0.02em; }
-.site-footer .logo-mark { width: 24px; height: 24px; border-radius: 8px; }
+.site-footer .logo-mark { width: 24px; height: 24px; }
 .footer-links { display: flex; gap: 24px; font-size: 14px; flex-wrap: wrap; }
 .footer-links a { color: var(--grey-2); }
 .footer-links a:hover { color: var(--ink); }
