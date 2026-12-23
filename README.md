@@ -83,6 +83,12 @@ console in the browser and a thumb-friendly layout on a phone.
 - Launcher icons on Android (adaptive) and iOS (PRACFIELD-63)
 - Fast F mark on the phone sign in and dispatcher header (PRACFIELD-64)
 
+**Sprint 13: Backend (database)**
+- Tables for accounts, equipment, requests and invoices (PRACFIELD-66)
+- Access rules for each role (PRACFIELD-67) and the job workflow on the server (PRACFIELD-68)
+- Private photo storage and live updates (PRACFIELD-69)
+- Demo data, database tests on every pull request, setup guide (PRACFIELD-70)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
@@ -108,6 +114,12 @@ website/
   js/              Mobile menu, pricing toggle, demo form
   img/             Favicon and the social card
 ```
+
+## Backend
+
+Supabase (Postgres) in `supabase/`: tables, row-level security, workflow functions and tests.
+See [docs/backend.md](docs/backend.md). The apps still use in-memory data; connecting them is the
+next sprint.
 
 ## Responsive layout
 

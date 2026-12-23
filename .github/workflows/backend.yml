@@ -1,0 +1,29 @@
+name: Backend tests
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_CLI: supabase@3.8.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Applies every migration and the demo data to an empty database.
+      - run: npx --yes "$SUPABASE_CLI" db start
+      - run: npx --yes "$SUPABASE_CLI" test db
