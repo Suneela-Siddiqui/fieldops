@@ -77,6 +77,9 @@ console in the browser and a thumb-friendly layout on a phone.
 - Book a demo form with inline validation (PRACFIELD-58)
 - SEO and social card, favicon, sitemap, 404 page (PRACFIELD-59), GitHub Pages deploy (PRACFIELD-60)
 
+**Sprint 12: Logo**
+- Fast F mark in the website header, footer, favicon and social card (PRACFIELD-61)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
 the sidebar makes it easy to demo all three.
