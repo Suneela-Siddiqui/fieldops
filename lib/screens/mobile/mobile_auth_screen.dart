@@ -67,19 +67,15 @@ class MobileFormPage extends StatelessWidget {
   }
 }
 
-/// The 44px teal tile at the top of the sign-in screens.
+/// The 44px logo mark at the top of the sign-in screens.
 class MobileBrandTile extends StatelessWidget {
   const MobileBrandTile({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Align(
+    return const Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(13)),
-      ),
+      child: LogoMark(size: 44),
     );
   }
 }

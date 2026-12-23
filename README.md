@@ -81,6 +81,7 @@ console in the browser and a thumb-friendly layout on a phone.
 - Fast F mark in the website header, footer, favicon and social card (PRACFIELD-61)
 - Fast F mark on the web app sign in, sidebar and browser icons (PRACFIELD-62)
 - Launcher icons on Android (adaptive) and iOS (PRACFIELD-63)
+- Fast F mark on the phone sign in and dispatcher header (PRACFIELD-64)
 
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
