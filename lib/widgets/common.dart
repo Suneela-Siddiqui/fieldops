@@ -18,7 +18,7 @@ class Breakpoints {
   static bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= wide;
 }
 
-/// The teal square that stands in for the FieldOps logo.
+/// The FieldOps logo: the Fast F mark followed by the name.
 class BrandMark extends StatelessWidget {
   final double size;
   final Color textColor;
@@ -30,11 +30,7 @@ class BrandMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(9)),
-        ),
+        CustomPaint(size: Size.square(size), painter: const _LogoMarkPainter()),
         const SizedBox(width: 12),
         Text(
           'FieldOps',
@@ -44,6 +40,51 @@ class BrandMark extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Draws the Fast F on its teal tile. The points are on the 64-unit grid of
+/// docs/brand/logo-mark.svg, so change both together.
+class _LogoMarkPainter extends CustomPainter {
+  const _LogoMarkPainter();
+
+  static const _topBar = [Offset(24, 14), Offset(52, 14), Offset(46.5, 25), Offset(18.5, 25)];
+  static const _lowerBar = [
+    Offset(16.5, 30),
+    Offset(40, 30),
+    Offset(34.5, 41),
+    Offset(23.5, 41),
+    Offset(18.5, 51),
+    Offset(12, 51),
+    Offset(12, 39),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 64);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 64, 64), const Radius.circular(20)),
+      Paint()..color = AppTheme.accent,
+    );
+    _drawBar(canvas, _topBar, Colors.white);
+    _drawBar(canvas, _lowerBar, const Color(0xFF7CD4DE));
+  }
+
+  void _drawBar(Canvas canvas, List<Offset> points, Color color) {
+    final path = Path()..addPolygon(points, true);
+    canvas.drawPath(path, Paint()..color = color);
+    // The outline rounds the corners.
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LogoMarkPainter oldDelegate) => false;
 }
 
 class Pill extends StatelessWidget {
