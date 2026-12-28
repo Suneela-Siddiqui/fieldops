@@ -72,7 +72,55 @@ update public.profiles set role = 'dispatcher'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
-After that, dispatchers set other people's roles with `set_user_role`. New sign-ups are always customers.
+Refresh the app after that. New sign-ups are always customers.
 
-The app will use the project URL and the publishable key. Those two are safe to ship. The secret key
-and the database password never go in the app or the repo.
+4. In the dashboard, under Authentication > URL Configuration, set the site URL to where the web app
+   is hosted. Add that address and `com.fieldops.app://auth` to the redirect URLs, so the links in
+   confirmation and reset emails open the app.
+
+## Connect the apps
+
+Copy `backend.example.json` to `backend.json` (git ignores it) and fill in the project URL and the
+publishable key from the dashboard. For the local copy, `npx supabase status` prints both. Then:
+
+```
+flutter run -d chrome --dart-define-from-file=backend.json
+flutter build web --dart-define-from-file=backend.json
+flutter build appbundle --dart-define-from-file=backend.json
+```
+
+Without those two values the apps run on built-in demo data and need no backend.
+
+The URL and the publishable key are safe to ship. The secret key and the database password never go
+in the app or the repo.
+
+An Android emulator reaches the local copy at `http://10.0.2.2:54321`, not `127.0.0.1`.
+
+## Add an engineer
+
+Engineers sign in on the phone with their ID, which stands for the email `eng-0000@<your domain>`.
+Set the domain with `"ENGINEER_EMAIL_DOMAIN": "yourcompany.com"` in `backend.json`.
+
+1. In the dashboard, under Authentication > Users, add a user such as `eng-2301@yourcompany.com`
+   with a password, and tick auto-confirm.
+2. In the SQL editor:
+
+```sql
+with person as (
+  update public.profiles set role = 'technician', full_name = 'Alex Morgan', customer_id = null
+  where id = (select id from auth.users where email = 'eng-2301@yourcompany.com')
+  returning id
+)
+insert into public.technicians (profile_id, engineer_id, name, short_name, skills)
+select id, 'ENG-2301', 'Alex Morgan', 'A. Morgan', array['HVAC'] from person;
+```
+
+## Test the apps against the local copy
+
+```
+npx supabase db reset
+flutter test test/backend --dart-define-from-file=backend.json
+```
+
+These sign in as each role and take a request from report to paid invoice. They create data, so
+don't point them at a hosted project. A plain `flutter test` skips them.

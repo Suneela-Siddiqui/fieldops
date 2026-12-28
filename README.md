@@ -89,9 +89,14 @@ console in the browser and a thumb-friendly layout on a phone.
 - Private photo storage and live updates (PRACFIELD-69)
 - Demo data, database tests on every pull request, setup guide (PRACFIELD-70)
 
+**Sprint 14: Apps on the backend**
+- Real sign in, sign up and password reset (PRACFIELD-71)
+- Requests, engineers and invoices load from the database (PRACFIELD-72), and every action is saved to it (PRACFIELD-73)
+- Photo uploads and live updates between dispatch, customer and engineer (PRACFIELD-74)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
-company's requests, the technician sees the jobs assigned to them. A "Switch role" control in
-the sidebar makes it easy to demo all three.
+company's requests, the technician sees the jobs assigned to them. On the built-in
+demo data, a "Switch role" control in the sidebar makes it easy to show all three.
 
 ## Website
 
@@ -118,8 +123,8 @@ website/
 ## Backend
 
 Supabase (Postgres) in `supabase/`: tables, row-level security, workflow functions and tests.
-See [docs/backend.md](docs/backend.md). The apps still use in-memory data; connecting them is the
-next sprint.
+The apps use it when they are given a project URL and publishable key, and fall back to built-in demo
+data when they aren't. Setup is in [docs/backend.md](docs/backend.md).
 
 ## Responsive layout
 
@@ -143,26 +148,29 @@ signed out shows the sign-in page first, then goes to the linked page.
 ```
 lib/
   main.dart                    App entry: shows sign-in or the console
-  app/app_state.dart           In-memory state (session, role, requests) standing in for a backend
+  app/app_state.dart           Session, role and requests; on its own, the built-in demo data
+  backend/                     The same state on Supabase: sign-in, loading, actions, photos, live updates
   app/router.dart              URLs for every page (go_router), sign-in redirect for shared links
   models/                      ServiceRequest, statuses, priorities, roles, navigation and billing
   theme/app_theme.dart         Design tokens and the Material theme
   widgets/common.dart          Shared pieces: pills, cards, fields, breakpoints
-  screens/auth/                Sign in, register, reset password
+  screens/auth/                Sign in, register, reset password, new password
   screens/console/             Shell (sidebar / bottom bar), queue, request detail and one view per page
   screens/mobile/              The Android / iOS phone app for customers and technicians
   app/platform.dart            Decides when to show the phone app
   screens/create_request_screen.dart, attach_photos_screen.dart
+supabase/                      Database, access rules and tests
 assets/fonts/                  Plus Jakarta Sans and IBM Plex Mono (SIL OFL), bundled
 ```
 
 ## Running it
 
-Requires Flutter 3.27 or newer (the camera and link plugins pick versions that match your Flutter).
+Requires Flutter 3.35 or newer.
 
 ```
 flutter pub get
-flutter run -d chrome      # web
+flutter run -d chrome      # web, on demo data
+flutter run -d chrome --dart-define-from-file=backend.json   # web, on the backend
 flutter run                # a connected Android or iOS device / simulator (phone app)
 flutter run -d chrome --dart-define=FIELDOPS_MOBILE=true   # the phone app in a browser
 flutter test               # widget tests at desktop and phone sizes
