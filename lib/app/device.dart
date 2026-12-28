@@ -27,6 +27,9 @@ abstract class DeviceActions {
   /// Opens the dialer. False when the device can't place calls.
   Future<bool> call(String phone);
 
+  /// Starts an email to [address]. False when there is no email app.
+  Future<bool> email(String address);
+
   /// Opens the maps app on [address]. False when nothing can show it.
   Future<bool> openMaps(String address);
 }
@@ -51,6 +54,9 @@ class PluginDevice extends DeviceActions {
 
   @override
   Future<bool> call(String phone) => _launch(telUri(phone));
+
+  @override
+  Future<bool> email(String address) => _launch(Uri(scheme: 'mailto', path: address));
 
   @override
   Future<bool> openMaps(String address) => _launch(mapsUri(address, defaultTargetPlatform));
@@ -89,6 +95,12 @@ class SimulatedDevice extends DeviceActions {
   @override
   Future<bool> call(String phone) async {
     launched.add(telUri(phone).toString());
+    return false;
+  }
+
+  @override
+  Future<bool> email(String address) async {
+    launched.add('mailto:$address');
     return false;
   }
 
