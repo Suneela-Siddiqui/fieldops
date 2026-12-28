@@ -99,6 +99,7 @@ console in the browser and a thumb-friendly layout on a phone.
 - Cancel a request with a reason, or reopen a repair that didn't hold (PRACFIELD-76)
 - Finish a visit on the web with an outcome, a summary and the customer's name; the customer reads what was done (PRACFIELD-77)
 - Add and edit engineers and customers in the app; their login is linked by email (PRACFIELD-78)
+- My profile: everyone can change their name, phone and password (PRACFIELD-79)
 
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. On the built-in
