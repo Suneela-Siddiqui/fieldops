@@ -1,7 +1,7 @@
 -- PRACFIELD-67: each role sees only its own data. Runs on the demo data.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 -- Signed out
 set local role anon;
@@ -54,12 +54,17 @@ select throws_ok($$select public.start_job('SR-4811')$$, 'P0002', null, 'technic
 reset role;
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
 values ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-0000000000ff', 'authenticated', 'authenticated',
-  'new@fieldops.example', '{"full_name": "New Person", "role": "dispatcher"}');
+  'new@fieldops.example', '{"full_name": "New Person", "role": "dispatcher", "company": "Meridian Ltd"}');
 select is((select role from public.profiles where id = 'a0000000-0000-4000-8000-0000000000ff'),
   'customer'::public.user_role, 'sign-ups are always customers');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-0000000000ff", "role": "authenticated"}', true);
 select is((select count(*) from public.service_requests), 0::bigint, 'a new customer starts with no requests');
+select lives_ok(
+  $$select public.create_request(p_equipment_name => 'Oven', p_category => 'electrical', p_description => 'Trips the breaker.', p_site => 'Shop')$$,
+  'a new customer can report a fault');
+select is((select array_agg(name) from public.customers where id <> 'c0000000-0000-4000-8000-000000000001'),
+  array['Meridian Ltd'], 'using an existing company''s name makes a separate account');
 
 select * from finish();
 rollback;
