@@ -98,7 +98,12 @@ Invoice? invoiceFromRow(Row row, ServiceRequest request) {
   return Invoice(
     request: request,
     id: invoice['id'] as String,
-    paid: invoice['paid_at'] != null,
+    payment: InvoicePayment(
+      reference: invoice['payment_reference'] as String,
+      reportedAt: _time(invoice['payment_reported_at']),
+      paidAt: _time(invoice['paid_at']),
+      problem: invoice['payment_problem'] as String,
+    ),
     lines: [
       for (final l in lines)
         InvoiceLine(l['label'] as String, (l['quantity'] as num).toDouble(), (l['unit_price'] as num).toDouble()),
@@ -106,6 +111,13 @@ Invoice? invoiceFromRow(Row row, ServiceRequest request) {
     vat: (invoice['vat'] as num).toDouble(),
   );
 }
+
+PaymentDetails paymentDetailsFromRow(Row row) => PaymentDetails(
+      accountName: row['account_name'] as String,
+      bankName: row['bank_name'] as String,
+      accountNumber: row['account_number'] as String,
+      instructions: row['instructions'] as String,
+    );
 
 Contact contactFromRow(Row row) => Contact(
       row['name'] as String,

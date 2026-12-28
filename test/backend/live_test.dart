@@ -134,8 +134,17 @@ void main() {
 
     await _eventually(() => customer.app.byId(id)?.status == RequestStatus.resolved, 'the customer sees it resolved');
     expect(customer.app.byId(id)!.attachments.map((a) => a.caption), ['customer photo', 'after photo']);
-    expect(await customer.app.payInvoice(id), isTrue);
-    expect(customer.app.invoices.firstWhere((i) => i.request.id == id).paid, isTrue);
+    Invoice invoiceOf(_Person p) => p.app.invoices.firstWhere((i) => i.request.id == id);
+    expect(customer.app.paymentDetails?.bankName, 'Example Bank');
+    expect(engineer.app.paymentDetails, isNull);
+    expect(await customer.app.reportPayment(id, 'My transfer'), isTrue);
+    expect(invoiceOf(customer).status, PaymentStatus.checking);
+    await _eventually(() => invoiceOf(dispatcher).status == PaymentStatus.checking, 'dispatch sees the transfer');
+    expect(await dispatcher.app.rejectPayment(id, 'Not here yet'), isTrue);
+    await _eventually(() => invoiceOf(customer).payment.problem == 'Not here yet', 'the customer sees why');
+    expect(await customer.app.reportPayment(id, 'Second try'), isTrue);
+    expect(await dispatcher.app.confirmPayment(id), isTrue);
+    await _eventually(() => invoiceOf(customer).paid, 'the customer sees it paid');
   });
 
   test('a new customer signs up and reports unregistered equipment', skip: skip, () async {

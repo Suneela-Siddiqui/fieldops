@@ -85,7 +85,10 @@ class _ConsoleShellState extends State<ConsoleShell> {
             Section.customers => (navLabel, 'Accounts, sites and their requests'),
             Section.reports => (navLabel, 'How the service desk is performing right now'),
             Section.equipment => (navLabel, 'Everything registered to your account'),
-            Section.invoices => (navLabel, 'Bills for completed work'),
+            Section.invoices => (
+                navLabel,
+                role == UserRole.dispatcher ? 'Confirm payments and see who still owes' : 'Bills for completed work'
+              ),
             Section.parts => (navLabel, 'Parts on hold and parts fitted on your jobs'),
           };
 

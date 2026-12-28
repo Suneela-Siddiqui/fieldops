@@ -43,6 +43,7 @@ class SupabaseAppState extends AppState {
   String? _loadError;
   List<ServiceRequest> _requests = const [];
   List<Invoice> _invoices = const [];
+  PaymentDetails? _paymentDetails;
   List<Technician> _technicians = const [];
   List<(String, String)> _customers = const [];
 
@@ -81,6 +82,9 @@ class SupabaseAppState extends AppState {
 
   @override
   List<Invoice> get invoices => _invoices;
+
+  @override
+  PaymentDetails? get paymentDetails => _paymentDetails;
 
   @override
   List<(String, String)> get customerAccounts => _customers;
@@ -136,10 +140,11 @@ class SupabaseAppState extends AppState {
   }
 
   Future<void> _loadRequests(String userId) async {
-    final [rows, technicians, customers, checklist] = await Future.wait<List<Row>>([
+    final [rows, technicians, customers, paymentDetails, checklist] = await Future.wait<List<Row>>([
       _client.from('service_requests').select(requestColumns).order('created_at', ascending: false),
       _client.from('technicians').select().order('name'),
       _client.from('customers').select('id, name').order('name'),
+      _client.from('payment_details').select(),
       _checklist.isEmpty ? _client.from('checklist_items').select('id, category, label') : Future.value(const <Row>[]),
     ]);
     if (_userId != userId) return; // signed out meanwhile
@@ -150,6 +155,7 @@ class SupabaseAppState extends AppState {
       };
     }
     _customers = [for (final c in customers) (c['id'] as String, c['name'] as String)];
+    _paymentDetails = paymentDetails.isEmpty ? null : paymentDetailsFromRow(paymentDetails.single);
     _technicians = [for (final t in technicians) technicianFromRow(t)];
 
     await _signPhotos(rows);
@@ -200,7 +206,14 @@ class SupabaseAppState extends AppState {
     if (_live != null) return;
     var connected = false;
     final channel = _client.channel('requests');
-    for (final table in ['service_requests', 'activity', 'attachments', 'request_checks', 'request_parts']) {
+    for (final table in [
+      'service_requests',
+      'activity',
+      'attachments',
+      'request_checks',
+      'request_parts',
+      'invoices'
+    ]) {
       channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
         schema: 'public',
@@ -264,6 +277,7 @@ class SupabaseAppState extends AppState {
     _stopListening();
     _requests = const [];
     _invoices = const [];
+    _paymentDetails = null;
     _technicians = const [];
     _customers = const [];
     setSession(signedIn: false, role: UserRole.customer);
@@ -472,10 +486,28 @@ class SupabaseAppState extends AppState {
   };
 
   @override
-  Future<bool> payInvoice(String requestId) async {
+  Future<bool> setPaymentDetails(PaymentDetails details) => _call('set_payment_details', {
+        'p_account_name': details.accountName,
+        'p_bank_name': details.bankName,
+        'p_account_number': details.accountNumber,
+        'p_instructions': details.instructions,
+      });
+
+  @override
+  Future<bool> reportPayment(String requestId, String reference) =>
+      _callOnInvoice('report_payment', requestId, {'p_reference': reference});
+
+  @override
+  Future<bool> confirmPayment(String requestId) => _callOnInvoice('confirm_payment', requestId);
+
+  @override
+  Future<bool> rejectPayment(String requestId, String reason) =>
+      _callOnInvoice('reject_payment', requestId, {'p_reason': reason});
+
+  Future<bool> _callOnInvoice(String function, String requestId, [Map<String, dynamic> params = const {}]) async {
     final invoice = _invoices.where((i) => i.request.id == requestId).firstOrNull;
     if (invoice == null) return false;
-    return _call('pay_invoice', {'p_invoice_id': invoice.id});
+    return _call(function, {'p_invoice_id': invoice.id, ...params});
   }
 
   Future<bool> _call(String function, Map<String, dynamic> params) => _act(() => _client.rpc(function, params: params));

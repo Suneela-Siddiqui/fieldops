@@ -210,7 +210,9 @@ void main() {
     expect(inv.total, closeTo(303.6, 0.001));
     expect(formatMoney(1234.5), '£1,234.50');
     expect(inv.paid, isFalse);
-    state.payInvoice('SR-4796');
+    state.reportPayment('SR-4796', 'INV-4796');
+    expect(state.invoices.single.status, PaymentStatus.checking);
+    state.confirmPayment('SR-4796');
     expect(state.invoices.single.paid, isTrue);
   });
 
