@@ -61,6 +61,9 @@ insert into public.technicians (profile_id, engineer_id, name, short_name, skill
   ('a0000000-0000-4000-8000-000000000005', 'ENG-2216', 'Marco Vella', 'M. Vella',
     '{Electrical,"Doors & shutters","Rooftop access"}', '+44 7700 900187', 'Rooftop access trained · free tomorrow');
 
+insert into public.technician_logins (technician_id, email)
+select id, lower(engineer_id) || '@fieldops.example' from public.technicians;
+
 insert into public.equipment (customer_id, tag, name, serial, details)
 select c.id, v.tag, v.name, v.serial, v.details::jsonb
 from (values
