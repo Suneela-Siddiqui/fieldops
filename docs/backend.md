@@ -21,13 +21,16 @@ supabase/
 
 | Who | Functions |
 | --- | --- |
-| Customer | `create_request`, `add_note`, `add_attachment`, `pay_invoice` |
-| Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `add_note`, `add_attachment`, `set_user_role` |
+| Customer | `create_request`, `add_note`, `add_attachment`, `report_payment` |
+| Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `add_note`, `add_attachment`, `set_payment_details`, `confirm_payment`, `reject_payment`, `set_user_role` |
 | Technician | `start_job`, `save_diagnosis`, `set_check`, `add_part`, `set_part_quantity`, `add_note`, `add_attachment`, `hold_for_parts`, `resolve_job`, `close_visit` |
 
 Rules the server enforces: a fix needs the required checklist items; closing on the phone needs the
 customer's name; resolved requests are read-only; resolving raises the invoice with 20% VAT.
-`pay_invoice` only marks an invoice paid. There is no payment provider yet.
+
+**Payments** are by bank transfer. The customer sends the money, then reports it with `report_payment`.
+Dispatch checks the bank and either confirms it or sends it back with a reason. Only dispatch can mark
+an invoice paid. There is no card payment provider yet.
 
 **Photos** go in the private `request-photos` bucket as `<request id>/<file>`. Upload first, then
 call `add_attachment`.
