@@ -62,7 +62,7 @@ These passwords are public. Don't load `seed.sql` into a hosted project that hol
 ```
 npx supabase login
 npx supabase link --project-ref <the id in your project's URL>
-npx supabase db push
+npx supabase db push --remote
 ```
 
 3. Sign up in the app, then make yourself the first dispatcher in the SQL editor:
