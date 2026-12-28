@@ -97,6 +97,7 @@ console in the browser and a thumb-friendly layout on a phone.
 **Sprint 15: Complete flows**
 - Pay an invoice by bank transfer: bank details, report the transfer, dispatch confirms, receipt (PRACFIELD-75)
 - Cancel a request with a reason, or reopen a repair that didn't hold (PRACFIELD-76)
+- Finish a visit on the web with an outcome, a summary and the customer's name; the customer reads what was done (PRACFIELD-77)
 
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. On the built-in
