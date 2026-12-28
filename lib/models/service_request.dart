@@ -207,7 +207,10 @@ class Attachment {
   final String fileName;
   final String caption;
 
-  const Attachment(this.fileName, this.caption);
+  /// A temporary link to the image; null in the demo.
+  final String? url;
+
+  const Attachment(this.fileName, this.caption, {this.url});
 }
 
 class Technician {

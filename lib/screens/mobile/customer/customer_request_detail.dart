@@ -5,6 +5,7 @@ import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
+import '../../../widgets/photo_thumb.dart';
 
 /// One request on the customer's phone (PRACFIELD-44): who is coming, the
 /// key facts, a four-step progress tracker and a note for the engineer.
@@ -324,6 +325,20 @@ class _Notes extends StatelessWidget {
             const SizedBox(height: 8),
             Text('${r.attachments.length} photo${r.attachments.length == 1 ? '' : 's'} attached',
                 style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+            if (r.attachments.any((a) => a.url != null)) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final a in r.attachments)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                      child: SizedBox.square(dimension: 72, child: PhotoThumb(a)),
+                    ),
+                ],
+              ),
+            ],
           ],
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 16),

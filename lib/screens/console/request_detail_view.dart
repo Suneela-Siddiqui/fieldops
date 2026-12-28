@@ -4,6 +4,7 @@ import '../../models/service_request.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/photo_thumb.dart';
 import 'job_sheet_card.dart';
 
 /// One request: facts, description, photos and activity on the left;
@@ -395,8 +396,8 @@ class _AttachmentTile extends StatelessWidget {
         children: [
           Container(
             height: width * 0.7,
-            padding: const EdgeInsets.all(8),
-            alignment: Alignment.bottomLeft,
+            padding: attachment.url == null ? const EdgeInsets.all(8) : null,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: AppTheme.surfacePage,
               border: Border.all(color: AppTheme.border),
@@ -404,19 +405,18 @@ class _AttachmentTile extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                const Positioned.fill(
-                  child: Center(child: Icon(Icons.image_outlined, color: AppTheme.textMuted, size: 28)),
-                ),
-                Align(
-                  alignment: Alignment.bottomLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(5)),
-                    child: Text(attachment.caption,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.mono.copyWith(fontSize: 10)),
+                Positioned.fill(child: PhotoThumb(attachment)),
+                if (attachment.caption.isNotEmpty)
+                  Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(5)),
+                      child: Text(attachment.caption,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.mono.copyWith(fontSize: 10)),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
