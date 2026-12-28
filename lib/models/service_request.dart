@@ -327,6 +327,12 @@ class ServiceRequest {
   /// The technician's diagnosis of the fault (PRACFIELD-26).
   final String? diagnosis;
 
+  /// How the latest visit ended, what was done, and who signed it off
+  /// (PRACFIELD-77). Null until a visit is finished.
+  final VisitOutcome? outcome;
+  final String? workSummary;
+  final String? signedOffBy;
+
   /// Labels of the checklist items the technician has ticked (PRACFIELD-27).
   final Set<String> checksDone;
 
@@ -353,6 +359,9 @@ class ServiceRequest {
     this.scheduledFor,
     this.startedAt,
     this.diagnosis,
+    this.outcome,
+    this.workSummary,
+    this.signedOffBy,
     this.checksDone = const {},
     this.parts = const [],
     this.attachments = const [],
@@ -419,6 +428,9 @@ class ServiceRequest {
     DateTime? scheduledFor,
     DateTime? startedAt,
     String? diagnosis,
+    VisitOutcome? outcome,
+    String? workSummary,
+    String? signedOffBy,
     Set<String>? checksDone,
     List<PartUsed>? parts,
     List<Attachment>? attachments,
@@ -441,6 +453,9 @@ class ServiceRequest {
       scheduledFor: scheduledFor ?? this.scheduledFor,
       startedAt: startedAt ?? this.startedAt,
       diagnosis: diagnosis ?? this.diagnosis,
+      outcome: outcome ?? this.outcome,
+      workSummary: workSummary ?? this.workSummary,
+      signedOffBy: signedOffBy ?? this.signedOffBy,
       checksDone: checksDone ?? this.checksDone,
       parts: parts ?? this.parts,
       attachments: attachments ?? this.attachments,
@@ -614,6 +629,9 @@ final sampleRequests = <ServiceRequest>[
     raised: '4 days ago',
     raisedFull: 'Raised 17 Sep 2026, 10:15 by Priya Raman',
     diagnosis: 'Condensate pump failed and drain hose split. Replaced both and cleared the drip tray.',
+    outcome: VisitOutcome.fixed,
+    workSummary: 'Condensate pump failed and drain hose split. Replaced both and cleared the drip tray.',
+    signedOffBy: 'Priya Raman',
     parts: [PartUsed('Condensate pump', 1), PartUsed('Drain hose 2 m', 1)],
   ),
   const ServiceRequest(

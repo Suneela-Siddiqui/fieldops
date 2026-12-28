@@ -6,6 +6,7 @@ import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
 import '../../../widgets/photo_thumb.dart';
+import '../../../widgets/visit_outcome.dart';
 import '../../request_actions.dart';
 
 /// One request on the customer's phone (PRACFIELD-44): who is coming, the
@@ -49,6 +50,10 @@ class CustomerRequestDetail extends StatelessWidget {
                   const SizedBox(height: 16),
                   if (r.status == RequestStatus.cancelled) _CancelledCard(request: r) else _EngineerCard(request: r),
                   const SizedBox(height: 12),
+                  if (VisitReportCard.hasReport(r)) ...[
+                    VisitReportCard(request: r),
+                    const SizedBox(height: 12),
+                  ],
                   _Facts(request: r),
                   const SizedBox(height: 12),
                   if (r.status != RequestStatus.cancelled) ...[

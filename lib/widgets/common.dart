@@ -254,6 +254,8 @@ class LabeledField extends StatelessWidget {
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
 
+  final int maxLines;
+
   /// Shown inside the field on the right, such as a Show / Hide toggle.
   final Widget? suffix;
 
@@ -269,6 +271,7 @@ class LabeledField extends StatelessWidget {
     this.validator,
     this.onChanged,
     this.suffix,
+    this.maxLines = 1,
   });
 
   @override
@@ -289,6 +292,7 @@ class LabeledField extends StatelessWidget {
         TextFormField(
           initialValue: initialValue,
           obscureText: obscure,
+          maxLines: maxLines,
           keyboardType: keyboardType,
           autofillHints: autofillHints,
           validator: validator,

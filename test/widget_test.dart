@@ -101,7 +101,7 @@ void main() {
     for (final item in RequestCategory.plumbing.checklist) {
       state.setCheck('SR-4818', item.label, true);
     }
-    state.setStatus('SR-4818', RequestStatus.resolved);
+    state.closeVisit('SR-4818', outcome: VisitOutcome.fixed, summary: 'Recharged the vessel', signedBy: 'Ade Mensah');
     expect(state.byId('SR-4818')!.slaState(now), isNull);
     expect(formatDuration(const Duration(hours: 2, minutes: 14)), '2h 14m');
   });
@@ -171,13 +171,13 @@ void main() {
   test('a job cannot be resolved until the required checklist items are ticked', () {
     final state = AppState()..signIn(UserRole.technician);
     state.startJob('SR-4818'); // plumbing
-    state.setStatus('SR-4818', RequestStatus.resolved);
+    state.closeVisit('SR-4818', outcome: VisitOutcome.fixed, summary: 'Recharged the vessel', signedBy: 'Ade Mensah');
     expect(state.byId('SR-4818')!.status, RequestStatus.onSite);
 
     for (final item in RequestCategory.plumbing.checklist.where((c) => c.required)) {
       state.setCheck('SR-4818', item.label, true);
     }
-    state.setStatus('SR-4818', RequestStatus.resolved);
+    state.closeVisit('SR-4818', outcome: VisitOutcome.fixed, summary: 'Recharged the vessel', signedBy: 'Ade Mensah');
     expect(state.byId('SR-4818')!.status, RequestStatus.resolved);
   });
 
