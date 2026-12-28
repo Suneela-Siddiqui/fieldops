@@ -486,6 +486,14 @@ class SupabaseAppState extends AppState {
   };
 
   @override
+  Future<bool> cancelRequest(String id, String reason) =>
+      _call('cancel_request', {'p_request_id': id, 'p_reason': reason});
+
+  @override
+  Future<bool> reopenRequest(String id, String reason) =>
+      _call('reopen_request', {'p_request_id': id, 'p_reason': reason});
+
+  @override
   Future<bool> setPaymentDetails(PaymentDetails details) => _call('set_payment_details', {
         'p_account_name': details.accountName,
         'p_bank_name': details.bankName,

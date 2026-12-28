@@ -6,7 +6,7 @@ import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 
 /// How a job shows on the technician's phone.
-enum JobState { done, inProgress, next, partsHold, assigned }
+enum JobState { done, inProgress, next, partsHold, assigned, cancelled }
 
 extension JobStateX on JobState {
   String get label => switch (this) {
@@ -15,11 +15,13 @@ extension JobStateX on JobState {
         JobState.next => 'Next',
         JobState.partsHold => 'Parts hold',
         JobState.assigned => 'Assigned',
+        JobState.cancelled => 'Cancelled',
       };
 
   (Color, Color) get colors => switch (this) {
         JobState.done => (AppTheme.success, AppTheme.successTint),
         JobState.inProgress || JobState.next => (AppTheme.warning, AppTheme.warningTint),
+        JobState.cancelled => (AppTheme.textSecondary, AppTheme.surfaceSelected),
         JobState.partsHold => (AppTheme.danger, AppTheme.dangerTint),
         JobState.assigned => (AppTheme.textBody, AppTheme.surfaceSelected),
       };
@@ -30,7 +32,7 @@ extension JobStateX on JobState {
 /// is "Next".
 List<(ServiceRequest, JobState)> jobsInOrder(List<ServiceRequest> jobs) {
   int rank(ServiceRequest r) => switch (r.status) {
-        RequestStatus.resolved => 2,
+        RequestStatus.resolved || RequestStatus.cancelled => 2,
         RequestStatus.partsHold => 1,
         _ => 0,
       };
@@ -48,6 +50,7 @@ List<(ServiceRequest, JobState)> jobsInOrder(List<ServiceRequest> jobs) {
         r,
         switch (r.status) {
           RequestStatus.resolved => JobState.done,
+          RequestStatus.cancelled => JobState.cancelled,
           RequestStatus.onSite => JobState.inProgress,
           RequestStatus.partsHold => JobState.partsHold,
           _ when !nextTaken => (() {

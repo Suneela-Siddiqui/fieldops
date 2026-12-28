@@ -389,6 +389,30 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// PRACFIELD-76: nobody needs to come out any more.
+  Future<bool> cancelRequest(String id, String reason) async {
+    _update(
+        id,
+        (r) => r.copyWith(status: RequestStatus.cancelled, activity: [
+              ...r.timeline,
+              Activity(ActivityKind.statusChange, 'Cancelled by $userName', reason, 'Just now'),
+            ]));
+    return true;
+  }
+
+  /// PRACFIELD-76: the repair didn't hold, so dispatch sends someone again.
+  Future<bool> reopenRequest(String id, String reason) async {
+    // The first visit's invoice stays; the return visit isn't billed.
+    _payments.putIfAbsent(id, () => const InvoicePayment());
+    _update(
+        id,
+        (r) => r.reopened([
+              ...r.timeline,
+              Activity(ActivityKind.escalated, 'Reopened by $userName', reason, 'Just now'),
+            ]));
+    return true;
+  }
+
   Future<bool> addNote(String id, String note) async {
     final who = switch (_role) {
       UserRole.dispatcher => 'Dispatcher',
@@ -403,7 +427,7 @@ class AppState extends ChangeNotifier {
   /// Invoices for the resolved requests this role may see, newest first.
   List<Invoice> get invoices => [
         for (final r in visibleRequests)
-          if (r.status == RequestStatus.resolved)
+          if (r.status == RequestStatus.resolved || _payments.containsKey(r.id))
             Invoice.forRequest(r, payment: _payments[r.id] ?? const InvoicePayment()),
       ];
 

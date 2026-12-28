@@ -472,6 +472,7 @@ class _MainAction extends StatelessWidget {
     final app = AppScope.read(context);
     final (String label, VoidCallback? action) = switch (r.status) {
       RequestStatus.resolved => ('Job closed', null),
+      RequestStatus.cancelled => ('Job cancelled', null),
       RequestStatus.onSite => ('Close the job', onClose),
       RequestStatus.partsHold => ('Resume work', () => app.startJob(r.id)),
       _ => ('Start work', () => app.startJob(r.id)),

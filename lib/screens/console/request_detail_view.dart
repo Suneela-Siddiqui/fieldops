@@ -7,6 +7,7 @@ import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/photo_thumb.dart';
+import '../request_actions.dart';
 import 'job_sheet_card.dart';
 
 /// One request: facts, description, photos and activity on the left;
@@ -30,7 +31,7 @@ class RequestDetailView extends StatelessWidget {
       _ActivityCard(activity: r.timeline),
     ];
     final side = [
-      if (role == UserRole.dispatcher) _TechniciansCard(request: r),
+      if (role == UserRole.dispatcher && r.status.isOpen) _TechniciansCard(request: r),
       _EquipmentCard(equipment: r.equipment),
       _ContactCard(contact: r.contact, customer: r.customer),
     ];
@@ -241,7 +242,10 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.read(context);
     final note = OutlinedButton(onPressed: () => _addNote(context), child: const Text('Add note'));
+    final open = request.status.isOpen;
     final buttons = switch (role) {
+      // Closed requests are read-only, apart from reopening one.
+      _ when !open => <Widget>[],
       UserRole.dispatcher => [
           _PriorityMenu(request: request),
           note,
@@ -249,7 +253,7 @@ class _Actions extends StatelessWidget {
             onPressed: () => _pickTechnician(context),
             child: Text(request.isUnassigned ? 'Assign technician' : 'Reassign'),
           ),
-          if (!request.isUnassigned && request.status.isOpen)
+          if (!request.isUnassigned)
             OutlinedButton(
               onPressed: () => _schedule(context),
               child: Text(request.scheduledFor == null ? 'Schedule visit' : 'Reschedule'),
@@ -284,7 +288,20 @@ class _Actions extends StatelessWidget {
           ],
         ],
     };
-    return Wrap(spacing: 8, runSpacing: 8, children: buttons);
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      ...buttons,
+      if (canCancel(request, role))
+        TextButton(
+          onPressed: () => cancelRequest(context, request),
+          style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
+          child: const Text('Cancel request'),
+        ),
+      if (canReopen(request, role))
+        OutlinedButton(
+          onPressed: () => reopenRequest(context, request),
+          child: Text(role == UserRole.customer ? 'Still not fixed?' : 'Reopen request'),
+        ),
+    ]);
   }
 }
 

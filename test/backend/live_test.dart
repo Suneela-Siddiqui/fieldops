@@ -196,4 +196,22 @@ void main() {
     expect(app.role, UserRole.technician);
     expect(app.visibleRequests.where((r) => r.status.isOpen).map((r) => r.id), contains(id));
   });
+
+  test('a request is cancelled, and a repair is reopened', skip: skip, () async {
+    final customer = (await _Person.signIn('priya@fieldops.example')).app;
+    final created = await customer.createRequest(
+      equipmentName: 'Fan heater',
+      category: RequestCategory.electrical,
+      description: 'No heat',
+      site: 'Lobby',
+    );
+    expect(await customer.cancelRequest(created!.id, 'Working again'), isTrue);
+    expect(customer.byId(created.id)!.status, RequestStatus.cancelled);
+    expect(customer.byId(created.id)!.timeline.last.body, 'Working again');
+
+    final resolved = customer.allRequests.firstWhere((r) => r.status == RequestStatus.resolved).id;
+    expect(await customer.reopenRequest(resolved, 'Leaking again'), isTrue);
+    expect(customer.byId(resolved)!.status, RequestStatus.newRequest);
+    expect(customer.invoices.map((i) => i.request.id), contains(resolved));
+  });
 }

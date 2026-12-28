@@ -28,7 +28,7 @@ extension on QueueFilter {
 
   bool matches(ServiceRequest r) => switch (this) {
         QueueFilter.all => true,
-        QueueFilter.unassigned => r.isUnassigned,
+        QueueFilter.unassigned => r.isUnassigned && r.status.isOpen,
         QueueFilter.slaRisk => (r.slaState(DateTime.now()) ?? SlaState.onTrack) != SlaState.onTrack,
         QueueFilter.open => r.status.isOpen,
       };

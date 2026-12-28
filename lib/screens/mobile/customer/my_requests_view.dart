@@ -16,7 +16,7 @@ extension on RequestTab {
   bool matches(ServiceRequest r) => switch (this) {
         RequestTab.all => true,
         RequestTab.open => r.status.isOpen,
-        RequestTab.resolved => !r.status.isOpen,
+        RequestTab.resolved => r.status == RequestStatus.resolved,
       };
 }
 
@@ -84,7 +84,11 @@ class CustomerRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    final engineer = !r.status.isOpen ? 'Closed' : r.technician ?? 'Awaiting engineer';
+    final engineer = r.status == RequestStatus.cancelled
+        ? 'Not needed'
+        : !r.status.isOpen
+            ? 'Closed'
+            : r.technician ?? 'Awaiting engineer';
     return Material(
       color: AppTheme.surfaceCard,
       shape: RoundedRectangleBorder(
