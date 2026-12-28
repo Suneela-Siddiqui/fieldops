@@ -1,0 +1,163 @@
+// The app's state against a real backend: a local Supabase with the demo data.
+//
+//   npx supabase start && npx supabase db reset
+//   flutter test test/backend --dart-define=SUPABASE_URL=http://127.0.0.1:54321 \
+//     --dart-define=SUPABASE_PUBLISHABLE_KEY=<from `npx supabase status`>
+//
+// Skipped when no backend is set, so a plain `flutter test` needs nothing.
+import 'dart:convert';
+
+import 'package:fieldops_app/app/device.dart';
+import 'package:fieldops_app/backend/backend_config.dart';
+import 'package:fieldops_app/backend/supabase_state.dart';
+import 'package:fieldops_app/models/billing.dart';
+import 'package:fieldops_app/models/service_request.dart';
+import 'package:fieldops_app/models/user_role.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const _password = 'fieldops-demo';
+
+/// A 1x1 PNG.
+final _png =
+    base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+/// One person's app, with the messages it showed.
+class _Person {
+  final SupabaseAppState app = SupabaseAppState(SupabaseClient(
+    BackendConfig.url,
+    BackendConfig.publishableKey,
+    authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+  ));
+  final List<String> messages = [];
+
+  _Person() {
+    app.onMessage = messages.add;
+    addTearDown(app.dispose);
+  }
+
+  static Future<_Person> signIn(String login) async {
+    final person = _Person();
+    expect(await person.app.signInWithPassword(login: login, password: _password), isNull);
+    expect(person.app.loadError, isNull);
+    return person;
+  }
+}
+
+Future<void> _eventually(bool Function() check, String what) async {
+  for (var i = 0; i < 100; i++) {
+    if (check()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  fail('Timed out waiting for: $what');
+}
+
+void main() {
+  final skip = BackendConfig.isSet ? null : 'Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to run.';
+
+  test('each role signs in to its own data', skip: skip, () async {
+    final dispatcher = (await _Person.signIn('dispatch@fieldops.example')).app;
+    expect(dispatcher.role, UserRole.dispatcher);
+    expect(dispatcher.technicians, hasLength(3));
+    expect(dispatcher.customerAccounts.map((c) => c.$2), contains('Meridian Ltd'));
+
+    final customer = (await _Person.signIn('priya@fieldops.example')).app;
+    expect(customer.role, UserRole.customer);
+    expect(customer.companyName, 'Meridian Ltd');
+    expect(customer.userInitials, 'PR');
+    expect(customer.allRequests.map((r) => r.customer).toSet(), {'Meridian Ltd'});
+    final invoice = customer.invoices.firstWhere((i) => i.number == 'INV-4796');
+    expect(formatMoney(invoice.total), '£303.60');
+
+    final engineer = (await _Person.signIn('ENG-2214')).app;
+    expect(engineer.role, UserRole.technician);
+    expect(engineer.allRequests.map((r) => r.technician).toSet(), {'J. Okafor'});
+    expect(engineer.invoices, isEmpty);
+  });
+
+  test('a wrong password is explained and signs nobody in', skip: skip, () async {
+    final app = _Person().app;
+    expect(await app.signInWithPassword(login: 'priya@fieldops.example', password: 'nope'),
+        "That sign-in and password don't match.");
+    expect(app.signedIn, isFalse);
+  });
+
+  test('a request goes from report to paid invoice, live on every screen', skip: skip, () async {
+    final customer = await _Person.signIn('priya@fieldops.example');
+    final dispatcher = await _Person.signIn('dispatch@fieldops.example');
+    final engineer = await _Person.signIn('ENG-2214');
+
+    final created = await customer.app.createRequest(
+      equipmentName: 'rtu-04',
+      category: RequestCategory.hvac,
+      description: 'Rattling on start. Louder today.',
+      site: 'Meridian House, Roof',
+      priority: Priority.high,
+      photos: [PickedPhoto('unit.png', 0.1, _png)],
+    );
+    expect(created, isNotNull, reason: customer.messages.join());
+    final id = created!.id;
+    expect(created.title, 'Rattling on start');
+    expect(created.equipment.tag, 'RTU-04', reason: 'typing a known tag reuses the equipment');
+    final photo = created.attachments.single;
+    expect((await http.get(Uri.parse(photo.url!))).bodyBytes, _png);
+
+    await _eventually(() => dispatcher.app.byId(id)?.attachments.length == 1, 'dispatch sees the new request');
+    final okafor = dispatcher.app.technicianNamed('J. Okafor')!;
+    expect(await dispatcher.app.assign(id, okafor), isTrue);
+    expect(await dispatcher.app.schedule(id, DateTime.now().add(const Duration(hours: 2))), isTrue);
+
+    await _eventually(() => engineer.app.byId(id)?.scheduledFor != null, 'the engineer sees the job');
+    expect(await engineer.app.startJob(id), isTrue);
+    expect(await engineer.app.addPart(id, 'Drain hose 2 m', 2), isTrue);
+    expect(await engineer.app.setPartQuantity(id, 'Drain hose 2 m', 1), isTrue);
+
+    expect(await engineer.app.closeVisit(id, outcome: VisitOutcome.fixed, summary: 'Tightened it', signedBy: 'P Raman'),
+        isFalse);
+    expect(engineer.messages.single, 'Finish the required checklist items first.');
+
+    for (final item in RequestCategory.hvac.checklist) {
+      expect(await engineer.app.setCheck(id, item.label, true), isTrue);
+    }
+    expect(
+      await engineer.app.closeVisit(
+        id,
+        outcome: VisitOutcome.fixed,
+        summary: 'Tightened the fan mount.',
+        signedBy: 'P Raman',
+        afterPhotos: [PickedPhoto('after.png', 0.1, _png)],
+      ),
+      isTrue,
+      reason: engineer.messages.join(),
+    );
+
+    await _eventually(() => customer.app.byId(id)?.status == RequestStatus.resolved, 'the customer sees it resolved');
+    expect(customer.app.byId(id)!.attachments.map((a) => a.caption), ['customer photo', 'after photo']);
+    expect(await customer.app.payInvoice(id), isTrue);
+    expect(customer.app.invoices.firstWhere((i) => i.request.id == id).paid, isTrue);
+  });
+
+  test('a new customer signs up and reports unregistered equipment', skip: skip, () async {
+    final person = _Person();
+    final app = person.app;
+    final email = 'new-${DateTime.now().microsecondsSinceEpoch}@fieldops.example';
+    expect(await app.register(fullName: 'Nia Cole', email: email, password: 'Correct-horse-1', company: 'Cole Bakery'),
+        isNull);
+    expect(app.signedIn, isTrue);
+    expect(app.role, UserRole.customer);
+    expect(app.allRequests, isEmpty);
+
+    final created = await app.createRequest(
+      equipmentName: 'Oven',
+      category: RequestCategory.electrical,
+      description: 'Trips the breaker.',
+      site: 'Shop',
+    );
+    expect(created?.customer, 'Cole Bakery', reason: person.messages.join());
+
+    await app.signOut();
+    expect(app.signedIn, isFalse);
+    expect(app.allRequests, isEmpty);
+  });
+}
