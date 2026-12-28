@@ -160,4 +160,31 @@ void main() {
     expect(app.signedIn, isFalse);
     expect(app.allRequests, isEmpty);
   });
+
+  test('people take turns in the same window', skip: skip, () async {
+    final person = _Person();
+    final app = person.app;
+    Future<void> switchTo(String login) async {
+      if (app.signedIn) await app.signOut();
+      expect(await app.signInWithPassword(login: login, password: _password), isNull);
+      expect(app.loadError, isNull);
+    }
+
+    await switchTo('priya@fieldops.example');
+    final created = await app.createRequest(
+      equipmentName: 'Air conditioner',
+      category: RequestCategory.hvac,
+      description: 'Not cooling',
+      site: 'Main office',
+    );
+    final id = created!.id;
+
+    await switchTo('dispatch@fieldops.example');
+    expect(app.role, UserRole.dispatcher);
+    expect(await app.assign(id, app.technicianNamed('J. Okafor')!), isTrue, reason: person.messages.join());
+
+    await switchTo('eng-2214@fieldops.example');
+    expect(app.role, UserRole.technician);
+    expect(app.visibleRequests.where((r) => r.status.isOpen).map((r) => r.id), contains(id));
+  });
 }
