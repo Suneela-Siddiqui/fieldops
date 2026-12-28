@@ -6,6 +6,7 @@ import '../../models/service_request.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/notifications.dart';
 import '../console/console_shell.dart';
 import '../console/equipment_view.dart';
 import '../console/invoices_view.dart';
@@ -162,6 +163,8 @@ class MobileHeader extends StatelessWidget {
               ],
             ),
           ),
+          const NotificationsBell(),
+          const SizedBox(width: 4),
           Tooltip(
             message: 'Account',
             child: InkWell(

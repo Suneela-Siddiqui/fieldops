@@ -275,4 +275,22 @@ void main() {
     expect(await pat.signInWithPassword(login: email, password: 'Fieldops2027!x'), isNull);
     expect(pat.userPhone, '556');
   });
+
+  test('a new request reaches dispatch as a notification, live', skip: skip, () async {
+    final dispatcher = (await _Person.signIn('dispatch@fieldops.example')).app;
+    final customer = (await _Person.signIn('priya@fieldops.example')).app;
+    final request = await customer.createRequest(
+        equipmentName: 'Hand dryer', category: RequestCategory.electrical, description: 'Dead', site: 'Lobby');
+    await _eventually(() => dispatcher.notifications.any((n) => n.requestId == request!.id), 'dispatch is told');
+    final told = dispatcher.notifications.firstWhere((n) => n.requestId == request!.id);
+    expect((told.title, told.read), ('New request from Meridian Ltd', false));
+    expect(customer.notifications.any((n) => n.requestId == request!.id), isFalse);
+
+    await dispatcher.markNotificationsRead([told.id]);
+    await dispatcher.reload();
+    expect(dispatcher.notifications.firstWhere((n) => n.id == told.id).read, isTrue);
+    await dispatcher.markNotificationsRead();
+    await dispatcher.reload();
+    expect(dispatcher.unreadCount, 0);
+  });
 }
