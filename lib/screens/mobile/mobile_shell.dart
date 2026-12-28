@@ -64,7 +64,10 @@ class MobileShell extends StatelessWidget {
       Section.queue => role == UserRole.customer
           ? (
               'My requests',
-              '${AppState.demoCustomer} · ${app.visibleRequests.where((r) => r.status.isOpen).length} open'
+              [
+                if (app.companyName.isNotEmpty) app.companyName,
+                '${app.visibleRequests.where((r) => r.status.isOpen).length} open'
+              ].join(' · ')
             )
           : (
               '${app.visibleRequests.length} jobs today',
@@ -140,7 +143,7 @@ class MobileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (_, initials) = AppScope.of(context).role.demoUser;
+    final initials = AppScope.of(context).userInitials;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 20, 12),
       child: Row(
@@ -175,7 +178,6 @@ class MobileHeader extends StatelessWidget {
 /// Who is signed in, a demo role switch, and Sign out.
 Future<void> showAccountSheet(BuildContext context) {
   final app = AppScope.read(context);
-  final (name, initials) = app.role.demoUser;
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -189,32 +191,34 @@ Future<void> showAccountSheet(BuildContext context) {
           children: [
             Row(
               children: [
-                InitialsAvatar(initials, size: 44),
+                InitialsAvatar(app.userInitials, size: 44),
                 const SizedBox(width: 14),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    Text(app.role == UserRole.customer ? AppState.demoCustomer : 'HVAC engineer',
+                    Text(app.userName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(app.role == UserRole.customer ? app.companyName : 'Field engineer',
                         style: const TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
                   ],
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            const Eyebrow('Demo: view as'),
-            const SizedBox(height: 8),
-            ChoiceRow<UserRole>(
-              values: UserRole.values,
-              selected: app.role,
-              label: (r) => r.short,
-              onSelected: (r) {
-                Navigator.of(sheet).pop();
-                app.switchRole(r);
-                context.go(AppRoutes.requests);
-              },
-            ),
-            const SizedBox(height: 20),
+            if (app.isDemo) ...[
+              const Eyebrow('Demo: view as'),
+              const SizedBox(height: 8),
+              ChoiceRow<UserRole>(
+                values: UserRole.values,
+                selected: app.role,
+                label: (r) => r.short,
+                onSelected: (r) {
+                  Navigator.of(sheet).pop();
+                  app.switchRole(r);
+                  context.go(AppRoutes.requests);
+                },
+              ),
+              const SizedBox(height: 20),
+            ],
             OutlinedButton(
               onPressed: () {
                 Navigator.of(sheet).pop();

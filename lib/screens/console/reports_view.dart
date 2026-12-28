@@ -27,7 +27,11 @@ class ServiceReport {
     required this.openByTechnician,
   });
 
-  factory ServiceReport.from(List<ServiceRequest> requests, DateTime now) {
+  factory ServiceReport.from(
+    List<ServiceRequest> requests,
+    DateTime now, {
+    List<Technician> technicians = Technician.roster,
+  }) {
     final open = requests.where((r) => r.status.isOpen).toList();
     final withSla = requests.where((r) => r.slaDue != null).toList();
     final breached = withSla.where((r) => r.slaState(now) == SlaState.overdue).length;
@@ -43,7 +47,7 @@ class ServiceReport {
         for (final c in RequestCategory.values) c.label: requests.where((r) => r.category == c).length,
       },
       openByTechnician: {
-        for (final t in Technician.roster) t.name: open.where((r) => r.technician == t.shortName).length,
+        for (final t in technicians) t.name: open.where((r) => r.technician == t.shortName).length,
         'Unassigned': open.where((r) => r.isUnassigned).length,
       },
     );
@@ -55,7 +59,8 @@ class ReportsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final report = ServiceReport.from(AppScope.of(context).allRequests, DateTime.now());
+    final app = AppScope.of(context);
+    final report = ServiceReport.from(app.allRequests, DateTime.now(), technicians: app.technicians);
     final tiles = [
       _Tile('Open', '${report.open}', 'Requests not yet resolved'),
       _Tile('Resolved', '${report.resolved}', 'Closed in this period'),

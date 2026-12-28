@@ -36,14 +36,19 @@ class InvoiceLine {
 /// An invoice raised for one resolved request (PRACFIELD-35).
 class Invoice {
   final ServiceRequest request;
+
+  /// The backend's id; empty in the demo.
+  final String id;
   final bool paid;
   final List<InvoiceLine> lines;
+  final double? _vat;
 
-  Invoice._(this.request, this.paid, this.lines);
+  /// [vat] is the amount the backend charged. The demo works it out.
+  Invoice({required this.request, required this.paid, required this.lines, this.id = '', double? vat}) : _vat = vat;
 
   factory Invoice.forRequest(ServiceRequest r, {bool paid = false}) {
     final hours = PriceList.hoursFor(r.category);
-    return Invoice._(r, paid, [
+    return Invoice(request: r, paid: paid, lines: [
       const InvoiceLine('Call-out', 1, PriceList.calloutFee),
       InvoiceLine('Labour (${_qty(hours)} h)', hours, PriceList.labourRate),
       for (final p in r.parts) InvoiceLine(p.name, p.quantity.toDouble(), PriceList.partPrice(p.name)),
@@ -52,7 +57,7 @@ class Invoice {
 
   String get number => 'INV-${request.id.replaceFirst('SR-', '')}';
   double get subtotal => lines.fold(0, (sum, l) => sum + l.amount);
-  double get vat => subtotal * PriceList.vatRate;
+  double get vat => _vat ?? subtotal * PriceList.vatRate;
   double get total => subtotal + vat;
 }
 
