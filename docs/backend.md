@@ -21,12 +21,14 @@ supabase/
 
 | Who | Functions |
 | --- | --- |
-| Customer | `create_request`, `add_note`, `add_attachment`, `report_payment` |
-| Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `add_note`, `add_attachment`, `set_payment_details`, `confirm_payment`, `reject_payment`, `set_user_role` |
+| Customer | `create_request`, `add_note`, `add_attachment`, `report_payment`, `cancel_request`, `reopen_request` |
+| Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `cancel_request`, `reopen_request`, `add_note`, `add_attachment`, `set_payment_details`, `confirm_payment`, `reject_payment`, `set_user_role` |
 | Technician | `start_job`, `save_diagnosis`, `set_check`, `add_part`, `set_part_quantity`, `add_note`, `add_attachment`, `hold_for_parts`, `resolve_job`, `close_visit` |
 
 Rules the server enforces: a fix needs the required checklist items; closing on the phone needs the
-customer's name; resolved requests are read-only; resolving raises the invoice with 20% VAT.
+customer's name; resolved and
+cancelled requests are read-only; resolving raises the invoice with 20% VAT. Customers can cancel until
+work starts and reopen a repair for 30 days. A return visit isn't billed again.
 
 **Payments** are by bank transfer. The customer sends the money, then reports it with `report_payment`.
 Dispatch checks the bank and either confirms it or sends it back with a reason. Only dispatch can mark
