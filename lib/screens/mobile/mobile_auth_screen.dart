@@ -289,6 +289,8 @@ class _RegisterState extends State<_Register> {
   @override
   Widget build(BuildContext context) {
     final strong = _strength == 4;
+    // Engineers join through dispatch, so they have no company to name.
+    final engineer = GoRouterState.of(context).uri.queryParameters.containsKey('engineer');
     return Form(
       child: Builder(
         builder: (context) => MobileFormPage(
@@ -325,7 +327,10 @@ class _RegisterState extends State<_Register> {
               validator: Validators.email,
             ),
             const SizedBox(height: 14),
-            if (AppScope.read(context).isDemo) ...[
+            if (engineer)
+              const Text('Use the email your dispatcher added for you.',
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary))
+            else if (AppScope.read(context).isDemo) ...[
               const Text('Company',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
               const SizedBox(height: 7),
@@ -586,15 +591,16 @@ class _EngineerSignInScreenState extends State<EngineerSignInScreen> {
             children: [
               const MobileBrandTile(),
               const SizedBox(height: 16),
-              const MobileHeading('FieldOps Engineer', "Sign in with your engineer ID to load today's jobs."),
+              const MobileHeading('FieldOps Engineer', "Sign in with your email or engineer ID to load today's jobs."),
               const SizedBox(height: 26),
               LabeledField(
-                label: 'Engineer ID',
-                hint: 'ENG-0000',
+                label: 'Email or engineer ID',
+                hint: 'you@company.co or ENG-0000',
+                keyboardType: TextInputType.emailAddress,
                 initialValue: _id,
                 onChanged: (v) => _id = v,
                 autofillHints: const [AutofillHints.username],
-                validator: Validators.engineerId,
+                validator: Validators.engineerLogin,
               ),
               const SizedBox(height: 14),
               PasswordField(initialValue: _password, onChanged: (v) => _password = v),
@@ -628,11 +634,17 @@ class _EngineerSignInScreenState extends State<EngineerSignInScreen> {
               const SizedBox(height: 6),
               Center(
                 child: TextButton(
-                  // Engineer accounts have no mailbox, so dispatch resets them.
-                  onPressed: () => _demo
+                  // An engineer ID has no mailbox, so dispatch resets those.
+                  onPressed: () => _demo || _id.contains('@')
                       ? context.go(AppRoutes.resetPassword)
                       : showMessage(context, 'Ask dispatch to reset your password.'),
                   child: const Text('Forgot password?'),
+                ),
+              ),
+              Center(
+                child: TextButton(
+                  onPressed: () => context.go(AppRoutes.engineerRegister),
+                  child: const Text('First time here? Create your account'),
                 ),
               ),
             ],

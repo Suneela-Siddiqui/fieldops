@@ -3,6 +3,7 @@ import '../../app/app_state.dart';
 import '../../models/service_request.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'people_dialogs.dart';
 
 /// Dispatcher's technician roster (PRACFIELD-31): skills, availability and
 /// each engineer's open jobs, with a link to every job.
@@ -19,19 +20,26 @@ class TechniciansView extends StatelessWidget {
       const gap = 16.0;
       final columns = constraints.maxWidth >= 1000 ? 3 : (constraints.maxWidth >= 640 ? 2 : 1);
       final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final t in app.technicians)
-            SizedBox(
-              width: width,
-              child: _TechnicianCard(
-                technician: t,
-                jobs: requests.where((r) => r.technician == t.shortName && r.status.isOpen).toList(),
-                onOpen: onOpen,
-              ),
-            ),
+          FilledButton(onPressed: () => editTechnician(context), child: const Text('Add engineer')),
+          const SizedBox(height: gap),
+          Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final t in app.technicians)
+                SizedBox(
+                  width: width,
+                  child: _TechnicianCard(
+                    technician: t,
+                    jobs: requests.where((r) => r.technician == t.shortName && r.status.isOpen).toList(),
+                    onOpen: onOpen,
+                  ),
+                ),
+            ],
+          ),
         ],
       );
     });
@@ -63,12 +71,27 @@ class _TechnicianCard extends StatelessWidget {
                   children: [
                     Text(t.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(t.note, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                    Text([t.engineerId, t.note].where((s) => s.isNotEmpty).join(' · '),
+                        style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
                   ],
                 ),
               ),
+              IconButton(
+                tooltip: 'Edit ${t.name}',
+                onPressed: () => editTechnician(context, t),
+                icon: const Icon(Icons.edit_outlined, size: 20),
+              ),
             ],
           ),
+          if (!t.hasLogin) ...[
+            const SizedBox(height: 12),
+            Text(
+              t.email.isEmpty
+                  ? 'No login yet. Edit to add the email they will sign in with.'
+                  : 'No login yet. Ask them to create an account with ${t.email}.',
+              style: const TextStyle(fontSize: 13, height: 1.4, color: AppTheme.warning),
+            ),
+          ],
           const SizedBox(height: 14),
           Wrap(
             spacing: 6,

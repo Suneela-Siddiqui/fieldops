@@ -24,6 +24,7 @@ class AppRoutes {
   static const signIn = '/sign-in';
   static const register = '/register';
   static const resetPassword = '/reset-password';
+  static const engineerRegister = '$register?engineer=1';
 
   /// Technicians sign in with their engineer ID in the phone app.
   static const engineerSignIn = '/engineer-sign-in';
