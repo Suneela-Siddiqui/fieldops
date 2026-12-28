@@ -24,7 +24,7 @@ supabase/
 | Customer | `create_request`, `add_note`, `add_attachment`, `report_payment`, `cancel_request`, `reopen_request` |
 | Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `cancel_request`, `reopen_request`, `add_note`, `add_attachment`, `set_payment_details`, `confirm_payment`, `reject_payment`, `save_technician`, `add_customer`, `rename_customer`, `save_contact`, `set_user_role` |
 | Technician | `start_job`, `save_diagnosis`, `set_check`, `add_part`, `set_part_quantity`, `add_note`, `add_attachment`, `close_visit` |
-| Everyone | `update_my_profile` |
+| Everyone | `update_my_profile`, `mark_notifications_read` |
 
 Rules the server enforces: a fix needs the required checklist items; closing on the phone needs the
 customer's name; resolved and
