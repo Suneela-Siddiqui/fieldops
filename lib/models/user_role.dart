@@ -37,6 +37,7 @@ extension UserRoleX on UserRole {
             NavItem(Section.schedule, 'Schedule'),
             NavItem(Section.technicians, 'Technicians'),
             NavItem(Section.customers, 'Customers'),
+            NavItem(Section.invoices, 'Invoices'),
             NavItem(Section.reports, 'Reports'),
           ],
         UserRole.customer => const [

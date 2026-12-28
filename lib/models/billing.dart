@@ -33,28 +33,69 @@ class InvoiceLine {
   double get amount => quantity * unitPrice;
 }
 
+/// Where an invoice is on its way to being paid (PRACFIELD-75).
+enum PaymentStatus { due, checking, paid }
+
+/// What the customer reported and what dispatch made of it.
+class InvoicePayment {
+  /// What the customer wrote on their transfer.
+  final String reference;
+  final DateTime? reportedAt;
+  final DateTime? paidAt;
+
+  /// Why dispatch sent the last report back; empty when it didn't.
+  final String problem;
+
+  const InvoicePayment({this.reference = '', this.reportedAt, this.paidAt, this.problem = ''});
+
+  PaymentStatus get status => paidAt != null
+      ? PaymentStatus.paid
+      : reportedAt != null
+          ? PaymentStatus.checking
+          : PaymentStatus.due;
+}
+
+/// The bank account customers pay into. Dispatch fills it in.
+class PaymentDetails {
+  final String accountName;
+  final String bankName;
+  final String accountNumber;
+  final String instructions;
+
+  const PaymentDetails({
+    required this.accountName,
+    this.bankName = '',
+    required this.accountNumber,
+    this.instructions = '',
+  });
+}
+
 /// An invoice raised for one resolved request (PRACFIELD-35).
 class Invoice {
   final ServiceRequest request;
 
   /// The backend's id; empty in the demo.
   final String id;
-  final bool paid;
+  final InvoicePayment payment;
   final List<InvoiceLine> lines;
   final double? _vat;
 
   /// [vat] is the amount the backend charged. The demo works it out.
-  Invoice({required this.request, required this.paid, required this.lines, this.id = '', double? vat}) : _vat = vat;
+  Invoice(
+      {required this.request, required this.lines, this.payment = const InvoicePayment(), this.id = '', double? vat})
+      : _vat = vat;
 
-  factory Invoice.forRequest(ServiceRequest r, {bool paid = false}) {
+  factory Invoice.forRequest(ServiceRequest r, {InvoicePayment payment = const InvoicePayment()}) {
     final hours = PriceList.hoursFor(r.category);
-    return Invoice(request: r, paid: paid, lines: [
+    return Invoice(request: r, payment: payment, lines: [
       const InvoiceLine('Call-out', 1, PriceList.calloutFee),
       InvoiceLine('Labour (${_qty(hours)} h)', hours, PriceList.labourRate),
       for (final p in r.parts) InvoiceLine(p.name, p.quantity.toDouble(), PriceList.partPrice(p.name)),
     ]);
   }
 
+  PaymentStatus get status => payment.status;
+  bool get paid => status == PaymentStatus.paid;
   String get number => 'INV-${request.id.replaceFirst('SR-', '')}';
   double get subtotal => lines.fold(0, (sum, l) => sum + l.amount);
   double get vat => _vat ?? subtotal * PriceList.vatRate;

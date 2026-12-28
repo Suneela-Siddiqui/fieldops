@@ -24,7 +24,13 @@ class AppState extends ChangeNotifier {
   int _nextId = 4822;
 
   String _query = '';
-  final Set<String> _paidInvoices = {};
+  final Map<String, InvoicePayment> _payments = {};
+  PaymentDetails? _paymentDetails = const PaymentDetails(
+    accountName: 'FieldOps Demo Ltd',
+    bankName: 'Example Bank',
+    accountNumber: '00-00-00 12345678',
+    instructions: 'Demo details. Do not send money.',
+  );
 
   bool get signedIn => _signedIn;
 
@@ -394,14 +400,37 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// Invoices for the customer's resolved requests, newest first.
+  /// Invoices for the resolved requests this role may see, newest first.
   List<Invoice> get invoices => [
         for (final r in visibleRequests)
-          if (r.status == RequestStatus.resolved) Invoice.forRequest(r, paid: _paidInvoices.contains(r.id)),
+          if (r.status == RequestStatus.resolved)
+            Invoice.forRequest(r, payment: _payments[r.id] ?? const InvoicePayment()),
       ];
 
-  Future<bool> payInvoice(String requestId) async {
-    if (_paidInvoices.add(requestId)) notifyListeners();
+  /// Where customers send their money, or null until dispatch adds it.
+  PaymentDetails? get paymentDetails => _paymentDetails;
+
+  Future<bool> setPaymentDetails(PaymentDetails details) async {
+    _paymentDetails = details;
+    notifyListeners();
+    return true;
+  }
+
+  /// The customer says they sent the transfer. Dispatch then checks the bank.
+  Future<bool> reportPayment(String requestId, String reference) =>
+      _setPayment(requestId, InvoicePayment(reference: reference, reportedAt: DateTime.now()));
+
+  /// Dispatch found the money.
+  Future<bool> confirmPayment(String requestId) =>
+      _setPayment(requestId, InvoicePayment(reference: _payments[requestId]?.reference ?? '', paidAt: DateTime.now()));
+
+  /// Dispatch can't find the money; the invoice is due again.
+  Future<bool> rejectPayment(String requestId, String reason) =>
+      _setPayment(requestId, InvoicePayment(reference: _payments[requestId]?.reference ?? '', problem: reason));
+
+  Future<bool> _setPayment(String requestId, InvoicePayment payment) async {
+    _payments[requestId] = payment;
+    notifyListeners();
     return true;
   }
 
