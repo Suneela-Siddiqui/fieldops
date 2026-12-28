@@ -94,6 +94,9 @@ console in the browser and a thumb-friendly layout on a phone.
 - Requests, engineers and invoices load from the database (PRACFIELD-72), and every action is saved to it (PRACFIELD-73)
 - Photo uploads and live updates between dispatch, customer and engineer (PRACFIELD-74)
 
+**Sprint 15: Complete flows**
+- Pay an invoice by bank transfer: bank details, report the transfer, dispatch confirms, receipt (PRACFIELD-75)
+
 Each role sees its own navigation and its own slice of the data: the customer sees their
 company's requests, the technician sees the jobs assigned to them. On the built-in
 demo data, a "Switch role" control in the sidebar makes it easy to show all three.
