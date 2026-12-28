@@ -425,11 +425,6 @@ class SupabaseAppState extends AppState {
   @override
   Future<bool> addNote(String id, String note) => _call('add_note', {'p_request_id': id, 'p_note': note});
 
-  /// The console only offers these two; starting a job is [startJob].
-  @override
-  Future<bool> setStatus(String id, RequestStatus status) =>
-      _call(status == RequestStatus.partsHold ? 'hold_for_parts' : 'resolve_job', {'p_request_id': id});
-
   @override
   Future<bool> closeVisit(
     String id, {

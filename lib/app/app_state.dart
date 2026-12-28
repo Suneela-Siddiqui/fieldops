@@ -337,7 +337,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// PRACFIELD-47: the technician closes the visit from the phone. A fix
+  /// PRACFIELD-47, 77: the technician finishes the visit. A fix
   /// needs the required checklist done; "needs parts" puts the job on parts
   /// hold for a return visit; "not a fault" closes it without the checklist.
   /// Returns false when a fix is blocked by the checklist.
@@ -356,6 +356,9 @@ class AppState extends ChangeNotifier {
       return r.copyWith(
         status: outcome == VisitOutcome.needsParts ? RequestStatus.partsHold : RequestStatus.resolved,
         diagnosis: r.diagnosis ?? summary,
+        outcome: outcome,
+        workSummary: summary,
+        signedOffBy: signedBy,
         attachments: [...r.attachments, for (final p in afterPhotos) Attachment(p.name, 'after photo')],
         activity: [
           ...r.timeline,
@@ -371,20 +374,6 @@ class AppState extends ChangeNotifier {
           ),
         ],
       );
-    });
-    return true;
-  }
-
-  Future<bool> setStatus(String id, RequestStatus status) async {
-    _update(id, (r) {
-      // A job can't be resolved until its required checklist items are done.
-      if (status == RequestStatus.resolved && !r.canResolve) return r;
-      final history = [
-        ...r.timeline,
-        Activity(ActivityKind.statusChange, 'Marked ${status.label.toLowerCase()}', 'Updated by $demoTechnician.',
-            'Just now'),
-      ];
-      return r.copyWith(status: status, activity: history);
     });
     return true;
   }

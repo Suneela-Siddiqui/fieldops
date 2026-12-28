@@ -7,7 +7,9 @@ import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/photo_thumb.dart';
+import '../../widgets/visit_outcome.dart';
 import '../request_actions.dart';
+import 'finish_visit_dialog.dart';
 import 'job_sheet_card.dart';
 
 /// One request: facts, description, photos and activity on the left;
@@ -27,6 +29,7 @@ class RequestDetailView extends StatelessWidget {
 
     final main = [
       _SummaryCard(request: r, role: role),
+      if (VisitReportCard.hasReport(r)) VisitReportCard(request: r),
       if (r.startedAt != null) JobSheetCard(request: r, editable: role == UserRole.technician && r.status.isOpen),
       _ActivityCard(activity: r.timeline),
     ];
@@ -274,18 +277,8 @@ class _Actions extends StatelessWidget {
               },
               child: Text(request.startedAt == null ? 'Start job' : 'Resume job'),
             ),
-          if (request.status == RequestStatus.onSite) ...[
-            OutlinedButton(
-                onPressed: () => app.setStatus(request.id, RequestStatus.partsHold),
-                child: const Text('Waiting on parts')),
-            Tooltip(
-              message: request.canResolve ? '' : 'Finish the required checklist items first',
-              child: FilledButton(
-                onPressed: request.canResolve ? () => app.setStatus(request.id, RequestStatus.resolved) : null,
-                child: const Text('Mark resolved'),
-              ),
-            ),
-          ],
+          if (request.status == RequestStatus.onSite)
+            FilledButton(onPressed: () => finishVisit(context, request), child: const Text('Finish visit')),
         ],
     };
     return Wrap(spacing: 8, runSpacing: 8, children: [

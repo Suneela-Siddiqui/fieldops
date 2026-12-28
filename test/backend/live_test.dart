@@ -133,6 +133,8 @@ void main() {
     );
 
     await _eventually(() => customer.app.byId(id)?.status == RequestStatus.resolved, 'the customer sees it resolved');
+    expect(customer.app.byId(id)!.workSummary, 'Tightened the fan mount.');
+    expect(customer.app.byId(id)!.signedOffBy, 'P Raman');
     expect(customer.app.byId(id)!.attachments.map((a) => a.caption), ['customer photo', 'after photo']);
     Invoice invoiceOf(_Person p) => p.app.invoices.firstWhere((i) => i.request.id == id);
     expect(customer.app.paymentDetails?.bankName, 'Example Bank');
