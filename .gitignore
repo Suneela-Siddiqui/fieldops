@@ -40,3 +40,6 @@ ios/Runner/GoogleService-Info.plist
 # Env / secrets
 .env
 .env.*
+
+# Backend address for --dart-define-from-file
+backend.json
