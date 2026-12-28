@@ -34,9 +34,12 @@ DateTime? _time(Object? value) => value == null ? null : DateTime.parse(value as
 
 List<Row> _rows(Object? value) => (value as List? ?? const []).cast<Row>();
 
-/// [checklist] holds every checklist item by id.
+/// [checklist] holds every checklist item by id, and [photoUrls] a link for
+/// each photo by storage path.
 ServiceRequest requestFromRow(Row row,
-    {required Map<int, (RequestCategory, String)> checklist, required DateTime now}) {
+    {required Map<int, (RequestCategory, String)> checklist,
+    required DateTime now,
+    Map<String, String> photoUrls = const {}}) {
   final created = _time(row['created_at'])!;
   final contact = contactFromRow(row['contacts'] as Row);
   final status = _statuses[row['status']]!;
@@ -68,7 +71,8 @@ ServiceRequest requestFromRow(Row row,
     }..remove(''),
     parts: [for (final p in parts) PartUsed(p['name'] as String, p['quantity'] as int, id: p['id'] as String)],
     attachments: [
-      for (final a in attachments) Attachment(a['file_name'] as String, a['caption'] as String),
+      for (final a in attachments)
+        Attachment(a['file_name'] as String, a['caption'] as String, url: photoUrls[a['storage_path']]),
     ],
     activity: [
       for (final a in activity)

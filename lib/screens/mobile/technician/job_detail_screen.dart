@@ -4,6 +4,7 @@ import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
+import '../../../widgets/photo_thumb.dart';
 import '../../console/job_sheet_card.dart';
 import 'todays_jobs_view.dart' show navigateTo;
 
@@ -187,26 +188,31 @@ class _Photos extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           itemCount: attachments.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, i) => Container(
-            width: 84,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceSelected,
-              borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.image_outlined, color: AppTheme.textMuted),
-                const SizedBox(height: 4),
-                Text(attachments[i].caption,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
-              ],
-            ),
-          ),
+          itemBuilder: (_, i) => attachments[i].url != null
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  child: SizedBox(width: 84, child: PhotoThumb(attachments[i])),
+                )
+              : Container(
+                  width: 84,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceSelected,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.image_outlined, color: AppTheme.textMuted),
+                      const SizedBox(height: 4),
+                      Text(attachments[i].caption,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                    ],
+                  ),
+                ),
         ),
       ),
     );

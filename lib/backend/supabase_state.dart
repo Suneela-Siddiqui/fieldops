@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app/app_state.dart';
@@ -47,6 +48,17 @@ class SupabaseAppState extends AppState {
 
   /// Checklist items by id. Categories share some labels. They only change with a release.
   Map<int, (RequestCategory, String)> _checklist = const {};
+
+  /// Links to photos by storage path, with the time each one was made.
+  final Map<String, (String, DateTime)> _photoUrls = {};
+
+  /// Photos already uploaded, so trying again after an error skips them.
+  final Set<PickedPhoto> _sent = Set.identity();
+
+  RealtimeChannel? _live;
+  Timer? _refresh;
+
+  static const _bucket = 'request-photos';
 
   @override
   bool get isDemo => false;
@@ -106,6 +118,7 @@ class SupabaseAppState extends AppState {
       await _loadProfile(userId);
       await _loadRequests(userId);
       _loadError = null;
+      if (_userId == userId) _listen();
     } catch (e) {
       if (_userId != userId) return;
       _loadError = friendlyError(e);
@@ -139,11 +152,15 @@ class SupabaseAppState extends AppState {
     _customers = [for (final c in customers) (c['id'] as String, c['name'] as String)];
     _technicians = [for (final t in technicians) technicianFromRow(t)];
 
+    await _signPhotos(rows);
+    if (_userId != userId) return;
+
     final now = DateTime.now();
     final requests = <ServiceRequest>[];
     final invoices = <Invoice>[];
+    final photoUrls = _photoUrls.map((path, link) => MapEntry(path, link.$1));
     for (final row in rows) {
-      final request = requestFromRow(row, checklist: _checklist, now: now);
+      final request = requestFromRow(row, checklist: _checklist, now: now, photoUrls: photoUrls);
       requests.add(request);
       final invoice = invoiceFromRow(row, request);
       if (invoice != null) invoices.add(invoice);
@@ -152,6 +169,73 @@ class SupabaseAppState extends AppState {
     _invoices = List.unmodifiable(invoices);
     _loaded = true;
     notifyListeners();
+  }
+
+  /// Photos are private, so each one needs a link that expires. Links are
+  /// reused until they are about to, which keeps loaded images on screen.
+  Future<void> _signPhotos(List<Row> rows) async {
+    const lifetime = Duration(hours: 1);
+    final now = DateTime.now();
+    _photoUrls.removeWhere((_, link) => now.difference(link.$2) > lifetime - const Duration(minutes: 10));
+    final paths = [
+      for (final row in rows)
+        for (final a in (row['attachments'] as List).cast<Row>())
+          if (a['storage_path'] case final String path when !_photoUrls.containsKey(path)) path,
+    ];
+    if (paths.isEmpty) return;
+    try {
+      final links = await _client.storage.from(_bucket).createSignedUrlsResult(paths, lifetime.inSeconds);
+      for (final link in links.whereType<SignedUrlSuccess>()) {
+        _photoUrls[link.path] = (link.signedUrl, now);
+      }
+    } catch (_) {
+      // The request is still useful without its pictures.
+    }
+  }
+
+  // Live updates --------------------------------------------------------------
+
+  /// Reloads shortly after anyone changes a request this person can see.
+  void _listen() {
+    if (_live != null) return;
+    var connected = false;
+    final channel = _client.channel('requests');
+    for (final table in ['service_requests', 'activity', 'attachments', 'request_checks', 'request_parts']) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        callback: (_) => _refreshSoon(),
+      );
+    }
+    _live = channel
+      ..subscribe((status, _) {
+        if (status != RealtimeSubscribeStatus.subscribed) return;
+        // Back online: catch up on what was missed.
+        if (connected) _refreshSoon();
+        connected = true;
+      });
+  }
+
+  void _refreshSoon() {
+    _refresh?.cancel();
+    // One action writes several rows; load once for all of them.
+    _refresh = Timer(const Duration(milliseconds: 400), () async {
+      final userId = _userId;
+      if (userId == null) return;
+      try {
+        await _loadRequests(userId);
+      } catch (_) {
+        // The next change or reconnect tries again.
+      }
+    });
+  }
+
+  void _stopListening() {
+    _refresh?.cancel();
+    final channel = _live;
+    _live = null;
+    if (channel != null) _client.removeChannel(channel);
   }
 
   Future<void> _loadProfile(String userId) async {
@@ -175,6 +259,9 @@ class SupabaseAppState extends AppState {
     _company = '';
     _loaded = false;
     _loadError = null;
+    _photoUrls.clear();
+    _sent.clear();
+    _stopListening();
     _requests = const [];
     _invoices = const [];
     _technicians = const [];
@@ -260,6 +347,11 @@ class SupabaseAppState extends AppState {
       id = row['id'] as String;
     });
     if (!done) return null;
+    if (photos.isNotEmpty) {
+      final error = await _attempt(() => _uploadPhotos(id!, photos, 'customer photo'));
+      if (error != null) onMessage?.call('$id was created, but not every photo was sent. $error');
+      await _tryRefresh();
+    }
     final created = byId(id!);
     if (created == null) onMessage?.call('$id was created. It will show once you are back online.');
     return created;
@@ -332,12 +424,52 @@ class SupabaseAppState extends AppState {
     String? signedBy,
     List<PickedPhoto> afterPhotos = const [],
   }) =>
-      _call('close_visit', {
-        'p_request_id': id,
-        'p_outcome': outcomeCodes[outcome],
-        'p_summary': summary,
-        'p_signed_by': signedBy,
+      _act(() async {
+        // First, because a closed request takes no more photos.
+        await _uploadPhotos(id, afterPhotos, 'after photo');
+        await _client.rpc('close_visit', params: {
+          'p_request_id': id,
+          'p_outcome': outcomeCodes[outcome],
+          'p_summary': summary,
+          'p_signed_by': signedBy,
+        });
       });
+
+  @override
+  Future<bool> addEvidencePhoto(String id, PickedPhoto photo) =>
+      _act(() => _uploadPhotos(id, [photo], 'engineer photo'));
+
+  Future<void> _uploadPhotos(String id, List<PickedPhoto> photos, String caption) async {
+    for (final photo in photos) {
+      final bytes = photo.bytes;
+      if (bytes == null || _sent.contains(photo)) continue;
+      final extension = photo.name.contains('.') ? photo.name.split('.').last.toLowerCase() : 'jpg';
+      final path = '$id/${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}.$extension';
+      await _client.storage.from(_bucket).uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: _imageTypes[extension] ?? 'application/octet-stream'),
+          );
+      await _client.rpc('add_attachment', params: {
+        'p_request_id': id,
+        'p_storage_path': path,
+        'p_file_name': photo.name,
+        'p_caption': caption,
+      });
+      _sent.add(photo);
+    }
+  }
+
+  static final _random = Random();
+
+  /// The types the storage bucket accepts.
+  static const _imageTypes = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'webp': 'image/webp',
+    'heic': 'image/heic',
+  };
 
   @override
   Future<bool> payInvoice(String requestId) async {
@@ -356,12 +488,16 @@ class SupabaseAppState extends AppState {
       onMessage?.call(error);
       return false;
     }
+    await _tryRefresh();
+    return true;
+  }
+
+  Future<void> _tryRefresh() async {
     try {
-      await _loadRequests(_userId!);
+      if (_userId case final userId?) await _loadRequests(userId);
     } catch (_) {
       // Saved, but the refresh failed: the change shows on the next load.
     }
-    return true;
   }
 
   // Helpers ------------------------------------------------------------------
@@ -378,6 +514,7 @@ class SupabaseAppState extends AppState {
 
   @override
   void dispose() {
+    _stopListening();
     _authEvents.cancel();
     super.dispose();
   }
@@ -397,6 +534,8 @@ String friendlyError(Object e) => switch (e) {
       AuthException(:final message) => message,
       // Raised by the functions in supabase/migrations, written for people.
       PostgrestException(code: 'P0001' || 'P0002' || '42501', :final message) => message,
+      StorageException(statusCode: '415' || '400', :final message) when message.contains('mime') =>
+        'Photos can be JPG, PNG, WebP or HEIC.',
       PostgrestException() || StorageException() => 'Something went wrong. Please try again.',
       _ => _offline,
     };
