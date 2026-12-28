@@ -59,7 +59,7 @@ select throws_ok($$select public.start_job(current_setting('test.id'))$$, '42501
 -- Joseph does the work
 select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 select throws_ok(
-  $$select public.resolve_job(current_setting('test.id'))$$, 'P0001', 'Start the job first.', 'cannot resolve before starting');
+  $$select public.close_visit(current_setting('test.id'), 'fixed', 'Replaced washer', 'Priya Raman')$$, 'P0001', 'Start the job first.', 'cannot resolve before starting');
 select lives_ok($$select public.start_job(current_setting('test.id'))$$, 'technician starts');
 select isnt((select started_at from public.service_requests where id = current_setting('test.id')), null, 'start time recorded');
 select lives_ok($$select public.save_diagnosis(current_setting('test.id'), 'Worn washer')$$, 'diagnosis saved');

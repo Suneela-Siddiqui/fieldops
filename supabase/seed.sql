@@ -130,6 +130,10 @@ join public.equipment e on e.tag = v.tag
 join public.contacts c on c.customer_id = e.customer_id
 left join public.technicians t on t.short_name = v.technician;
 
+update public.service_requests
+set outcome = 'fixed', work_summary = diagnosis, signed_off_by = 'Priya Raman'
+where id = 'SR-4796';
+
 insert into public.request_parts (request_id, name, quantity) values
   ('SR-4815', 'Latch solenoid 24V', 1),
   ('SR-4796', 'Condensate pump', 1),
