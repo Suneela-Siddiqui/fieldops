@@ -3,7 +3,7 @@ import '../theme/app_theme.dart';
 
 /// Where a request is in its life, from the customer's first report to a
 /// signed-off job.
-enum RequestStatus { newRequest, assigned, onSite, partsHold, resolved }
+enum RequestStatus { newRequest, assigned, onSite, partsHold, resolved, cancelled }
 
 extension RequestStatusX on RequestStatus {
   String get label => switch (this) {
@@ -12,6 +12,7 @@ extension RequestStatusX on RequestStatus {
         RequestStatus.onSite => 'In progress',
         RequestStatus.partsHold => 'Parts hold',
         RequestStatus.resolved => 'Resolved',
+        RequestStatus.cancelled => 'Cancelled',
       };
 
   /// Text color of the status pill.
@@ -21,6 +22,7 @@ extension RequestStatusX on RequestStatus {
         RequestStatus.onSite => AppTheme.warning,
         RequestStatus.partsHold => AppTheme.danger,
         RequestStatus.resolved => AppTheme.success,
+        RequestStatus.cancelled => AppTheme.textSecondary,
       };
 
   /// Fill color of the status pill.
@@ -30,9 +32,10 @@ extension RequestStatusX on RequestStatus {
         RequestStatus.onSite => AppTheme.warningTint,
         RequestStatus.partsHold => AppTheme.dangerTint,
         RequestStatus.resolved => AppTheme.successTint,
+        RequestStatus.cancelled => AppTheme.surfaceSelected,
       };
 
-  bool get isOpen => this != RequestStatus.resolved;
+  bool get isOpen => this != RequestStatus.resolved && this != RequestStatus.cancelled;
 }
 
 /// How a technician's visit ended (PRACFIELD-47).
@@ -385,6 +388,28 @@ class ServiceRequest {
   bool get canResolve => missingChecks.isEmpty;
 
   String get meta => '${equipment.tag} · $raised';
+
+  /// Back in the queue as a new visit (PRACFIELD-76). What was found and
+  /// fitted last time stays on record.
+  ServiceRequest reopened(List<Activity> activity) => ServiceRequest(
+        id: id,
+        title: title,
+        description: description,
+        category: category,
+        equipment: equipment,
+        customer: customer,
+        site: site,
+        contact: contact,
+        priority: priority,
+        status: RequestStatus.newRequest,
+        raised: raised,
+        raisedFull: raisedFull,
+        slaDue: slaDue,
+        diagnosis: diagnosis,
+        parts: parts,
+        attachments: attachments,
+        activity: activity,
+      );
 
   ServiceRequest copyWith({
     Priority? priority,

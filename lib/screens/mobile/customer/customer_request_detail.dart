@@ -6,6 +6,7 @@ import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
 import '../../../widgets/photo_thumb.dart';
+import '../../request_actions.dart';
 
 /// One request on the customer's phone (PRACFIELD-44): who is coming, the
 /// key facts, a four-step progress tracker and a note for the engineer.
@@ -17,7 +18,8 @@ class CustomerRequestDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = AppScope.of(context).byId(requestId)!;
+    final app = AppScope.of(context);
+    final r = app.byId(requestId)!;
     final shortName = r.equipment.name.replaceAll(RegExp(r'\s+' + RegExp.escape(r.equipment.tag) + r'$'), '');
 
     return Scaffold(
@@ -45,19 +47,56 @@ class CustomerRequestDetail extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(r.title, style: const TextStyle(fontSize: 15, color: AppTheme.textSecondary)),
                   const SizedBox(height: 16),
-                  _EngineerCard(request: r),
+                  if (r.status == RequestStatus.cancelled) _CancelledCard(request: r) else _EngineerCard(request: r),
                   const SizedBox(height: 12),
                   _Facts(request: r),
                   const SizedBox(height: 12),
-                  _Progress(request: r),
-                  const SizedBox(height: 12),
+                  if (r.status != RequestStatus.cancelled) ...[
+                    _Progress(request: r),
+                    const SizedBox(height: 12),
+                  ],
                   _Notes(request: r),
+                  if (canCancel(r, app.role)) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => cancelRequest(context, r),
+                      style: TextButton.styleFrom(foregroundColor: AppTheme.danger),
+                      child: const Text('Cancel request'),
+                    ),
+                  ],
+                  if (canReopen(r, app.role)) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton(onPressed: () => reopenRequest(context, r), child: const Text('Still not fixed?')),
+                  ],
                 ],
               ),
             ),
             if (r.status.isOpen) _NoteComposer(requestId: r.id),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CancelledCard extends StatelessWidget {
+  final ServiceRequest request;
+
+  const _CancelledCard({required this.request});
+
+  @override
+  Widget build(BuildContext context) {
+    final last = request.timeline.last;
+    return SurfaceCard(
+      padding: const EdgeInsets.all(16),
+      radius: AppTheme.radiusLg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(last.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(last.body, style: const TextStyle(fontSize: 14, height: 1.45, color: AppTheme.textBody)),
+        ],
       ),
     );
   }
@@ -150,11 +189,13 @@ class _Facts extends StatelessWidget {
       ('Urgency', r.priority.label),
       (
         'Target fix',
-        !r.status.isOpen
-            ? 'Done'
-            : r.slaDue == null
-                ? 'To be confirmed'
-                : formatDeadline(r.slaDue!, now)
+        r.status == RequestStatus.cancelled
+            ? 'Cancelled'
+            : !r.status.isOpen
+                ? 'Done'
+                : r.slaDue == null
+                    ? 'To be confirmed'
+                    : formatDeadline(r.slaDue!, now)
       ),
     ];
     return SurfaceCard(

@@ -33,11 +33,11 @@ class ServiceReport {
     List<Technician> technicians = Technician.roster,
   }) {
     final open = requests.where((r) => r.status.isOpen).toList();
-    final withSla = requests.where((r) => r.slaDue != null).toList();
+    final withSla = requests.where((r) => r.slaDue != null && r.status != RequestStatus.cancelled).toList();
     final breached = withSla.where((r) => r.slaState(now) == SlaState.overdue).length;
     return ServiceReport(
       open: open.length,
-      resolved: requests.length - open.length,
+      resolved: requests.where((r) => r.status == RequestStatus.resolved).length,
       overdue: breached,
       slaCompliance: withSla.isEmpty ? null : ((withSla.length - breached) * 100 / withSla.length).round(),
       openByPriority: {

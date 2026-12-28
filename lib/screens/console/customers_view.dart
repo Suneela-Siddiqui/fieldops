@@ -26,7 +26,7 @@ class CustomerAccount {
           e.value.first.contact,
           {for (final r in e.value) r.site},
           e.value.where((r) => r.status.isOpen).length,
-          e.value.where((r) => !r.status.isOpen).length,
+          e.value.where((r) => r.status == RequestStatus.resolved).length,
         ),
     ];
     // Busiest accounts first.

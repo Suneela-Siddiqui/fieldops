@@ -14,6 +14,7 @@ const _statuses = {
   'in_progress': RequestStatus.onSite,
   'parts_hold': RequestStatus.partsHold,
   'resolved': RequestStatus.resolved,
+  'cancelled': RequestStatus.cancelled,
 };
 
 const _activityKinds = {

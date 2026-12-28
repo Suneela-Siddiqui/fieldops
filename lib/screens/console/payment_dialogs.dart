@@ -4,6 +4,7 @@ import '../../models/billing.dart';
 import '../../models/service_request.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/reason_dialog.dart';
 
 /// Dispatch checked the bank and found the money (PRACFIELD-75).
 Future<void> confirmPayment(BuildContext context, Invoice invoice) async {
@@ -35,37 +36,15 @@ Future<void> confirmPayment(BuildContext context, Invoice invoice) async {
 /// Dispatch can't find the money: the customer sees the reason and can retry.
 Future<void> rejectPayment(BuildContext context, Invoice invoice) async {
   final app = AppScope.read(context);
-  final form = GlobalKey<FormState>();
-  var reason = '';
-  final send = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Payment not received'),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: form,
-          child: LabeledField(
-            label: 'Tell the customer what is wrong',
-            hint: 'We could not find a transfer with this reference.',
-            onChanged: (v) => reason = v,
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Enter a reason.' : null,
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: () {
-            if (form.currentState!.validate()) Navigator.pop(context, true);
-          },
-          child: const Text('Send back'),
-        ),
-      ],
-    ),
+  final reason = await askReason(
+    context,
+    title: 'Payment not received',
+    label: 'Tell the customer what is wrong',
+    hint: 'We could not find a transfer with this reference.',
+    action: 'Send back',
   );
-  if (send != true) return;
-  if (await app.rejectPayment(invoice.request.id, reason.trim()) && context.mounted) {
+  if (reason == null) return;
+  if (await app.rejectPayment(invoice.request.id, reason) && context.mounted) {
     showMessage(context, '${invoice.number} is due again.');
   }
 }
