@@ -103,6 +103,8 @@ class _ConsoleShellState extends State<ConsoleShell> {
           };
 
     final wide = Breakpoints.isWide(context);
+    // Requests come from customers and dispatch; the server refuses engineers.
+    final canCreate = role != UserRole.technician;
 
     return wide
         ? _WideLayout(
@@ -115,7 +117,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             onSwitchRole: _switchRole,
             query: app.query,
             onQueryChanged: _setQuery,
-            onNewRequest: _newRequest,
+            onNewRequest: canCreate ? _newRequest : null,
             child: page,
           )
         : _NarrowLayout(
@@ -126,7 +128,7 @@ class _ConsoleShellState extends State<ConsoleShell> {
             onBack: _closeDetail,
             onSelect: _select,
             onSwitchRole: _switchRole,
-            onNewRequest: section == Section.queue && !inDetail ? _newRequest : null,
+            onNewRequest: canCreate && section == Section.queue && !inDetail ? _newRequest : null,
             child: page,
           );
   }
@@ -153,7 +155,7 @@ class _WideLayout extends StatelessWidget {
   final ValueChanged<UserRole> onSwitchRole;
   final String query;
   final ValueChanged<String> onQueryChanged;
-  final VoidCallback onNewRequest;
+  final VoidCallback? onNewRequest;
   final Widget child;
 
   const _WideLayout({
@@ -206,7 +208,7 @@ class _WideLayout extends StatelessWidget {
                       const SizedBox(width: 20),
                       SizedBox(width: 260, child: SearchField(value: query, onChanged: onQueryChanged)),
                       const SizedBox(width: 10),
-                      FilledButton(onPressed: onNewRequest, child: const Text('New request')),
+                      if (onNewRequest != null) FilledButton(onPressed: onNewRequest, child: const Text('New request')),
                     ],
                   ),
                 ),
