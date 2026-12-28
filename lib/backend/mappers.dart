@@ -1,3 +1,4 @@
+import '../models/app_notification.dart';
 import '../models/billing.dart';
 import '../models/service_request.dart';
 
@@ -131,6 +132,20 @@ Contact contactFromRow(Row row) => Contact(
       id: row['id'] as String,
       hasLogin: row['profile_id'] != null,
     );
+
+AppNotification notificationFromRow(Row row, DateTime now) {
+  final visit = _time(row['visit_at']);
+  final body = row['body'] as String;
+  return AppNotification(
+    id: row['id'] as int,
+    requestId: row['request_id'] as String,
+    aboutInvoice: row['about_invoice'] as bool,
+    title: row['title'] as String,
+    body: visit == null ? body : '${formatDeadline(visit, now)} · $body',
+    when: formatDeadline(_time(row['created_at'])!, now),
+    read: row['read_at'] != null,
+  );
+}
 
 Customer customerFromRow(Row row) => Customer(
       row['id'] as String,

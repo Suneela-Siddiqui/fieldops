@@ -5,6 +5,7 @@ import '../../app/router.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/notifications.dart';
 import '../profile_dialog.dart';
 import '../create_request_screen.dart';
 import 'queue_view.dart';
@@ -211,7 +212,9 @@ class _WideLayout extends StatelessWidget {
                       ),
                       const SizedBox(width: 20),
                       SizedBox(width: 260, child: SearchField(value: query, onChanged: onQueryChanged)),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 6),
+                      const NotificationsBell(),
+                      const SizedBox(width: 6),
                       if (onNewRequest != null) FilledButton(onPressed: onNewRequest, child: const Text('New request')),
                     ],
                   ),
@@ -420,6 +423,7 @@ class _NarrowLayout extends StatelessWidget {
             : const Padding(padding: EdgeInsets.fromLTRB(16, 14, 4, 14), child: LogoMark()),
         title: Text(title),
         actions: [
+          const NotificationsBell(),
           PopupMenuButton<Object>(
             tooltip: 'Account',
             icon: InitialsAvatar(app.userInitials, size: 32),

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import '../models/app_notification.dart';
 import '../models/billing.dart';
 import '../models/service_request.dart';
 import '../models/user_role.dart';
@@ -493,6 +494,47 @@ class AppState extends ChangeNotifier {
     ];
     notifyListeners();
   }
+
+  // Notifications (PRACFIELD-80), newest first. The demo has one per role.
+
+  List<AppNotification> get notifications => _demoNotifications[_role]!;
+  int get unreadCount => notifications.where((n) => !n.read).length;
+
+  /// Marks these read, or everything.
+  Future<void> markNotificationsRead([List<int>? ids]) async {
+    _demoNotifications[_role] = [
+      for (final n in notifications) ids == null || ids.contains(n.id) ? n.asRead() : n,
+    ];
+    notifyListeners();
+  }
+
+  final Map<UserRole, List<AppNotification>> _demoNotifications = {
+    UserRole.dispatcher: const [
+      AppNotification(
+          id: 1,
+          requestId: 'SR-4821',
+          title: 'New request from Meridian Ltd',
+          body: 'Rooftop unit blowing warm air',
+          when: 'Today 08:12'),
+    ],
+    UserRole.customer: const [
+      AppNotification(
+          id: 2,
+          requestId: 'SR-4796',
+          aboutInvoice: true,
+          title: 'Invoice ready',
+          body: 'INV-4796 for "Fan coil unit leaking into ceiling".',
+          when: 'Yesterday 16:20'),
+    ],
+    UserRole.technician: const [
+      AppNotification(
+          id: 3,
+          requestId: 'SR-4818',
+          title: 'New job for you',
+          body: 'Boiler pressure dropping overnight',
+          when: 'Today 08:30'),
+    ],
+  };
 
   Future<bool> addNote(String id, String note) async {
     final who = switch (_role) {

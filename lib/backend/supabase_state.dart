@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app/app_state.dart';
 import '../app/device.dart';
+import '../models/app_notification.dart';
 import '../models/billing.dart';
 import '../models/service_request.dart';
 import '../models/user_role.dart';
@@ -47,6 +48,7 @@ class SupabaseAppState extends AppState {
   PaymentDetails? _paymentDetails;
   List<Technician> _technicians = const [];
   List<Customer> _customers = const [];
+  List<AppNotification> _notifications = const [];
 
   /// Checklist items by id. Categories share some labels. They only change with a release.
   Map<int, (RequestCategory, String)> _checklist = const {};
@@ -92,6 +94,9 @@ class SupabaseAppState extends AppState {
 
   @override
   List<Customer> get customers => _customers;
+
+  @override
+  List<AppNotification> get notifications => _notifications;
 
   @override
   bool get recoveringPassword => _recovering;
@@ -150,11 +155,12 @@ class SupabaseAppState extends AppState {
   }
 
   Future<void> _loadRequests(String userId) async {
-    final [rows, technicians, customers, paymentDetails, checklist] = await Future.wait<List<Row>>([
+    final [rows, technicians, customers, paymentDetails, notifications, checklist] = await Future.wait<List<Row>>([
       _client.from('service_requests').select(requestColumns).order('created_at', ascending: false),
       _client.from('technicians').select('*, technician_logins(email)').order('name'),
       _client.from('customers').select('id, name, contacts(*)').order('name'),
       _client.from('payment_details').select(),
+      _client.from('notifications').select().order('id', ascending: false).limit(50),
       _checklist.isEmpty ? _client.from('checklist_items').select('id, category, label') : Future.value(const <Row>[]),
     ]);
     if (_userId != userId) return; // signed out meanwhile
@@ -172,6 +178,7 @@ class SupabaseAppState extends AppState {
     if (_userId != userId) return;
 
     final now = DateTime.now();
+    _notifications = [for (final n in notifications) notificationFromRow(n, now)];
     final requests = <ServiceRequest>[];
     final invoices = <Invoice>[];
     final photoUrls = _photoUrls.map((path, link) => MapEntry(path, link.$1));
@@ -222,7 +229,8 @@ class SupabaseAppState extends AppState {
       'attachments',
       'request_checks',
       'request_parts',
-      'invoices'
+      'invoices',
+      'notifications',
     ]) {
       channel.onPostgresChanges(
         event: PostgresChangeEvent.all,
@@ -294,6 +302,7 @@ class SupabaseAppState extends AppState {
     _paymentDetails = null;
     _technicians = const [];
     _customers = const [];
+    _notifications = const [];
     setSession(signedIn: false, role: UserRole.customer);
   }
 
@@ -544,6 +553,14 @@ class SupabaseAppState extends AppState {
   @override
   Future<bool> rejectPayment(String requestId, String reason) =>
       _callOnInvoice('reject_payment', requestId, {'p_reason': reason});
+
+  @override
+  Future<void> markNotificationsRead([List<int>? ids]) async {
+    // Shown straight away; a failure puts them back on the next load.
+    _notifications = [for (final n in _notifications) ids == null || ids.contains(n.id) ? n.asRead() : n];
+    notifyListeners();
+    await _call('mark_notifications_read', {'p_ids': ids});
+  }
 
   // People -------------------------------------------------------------------
 
