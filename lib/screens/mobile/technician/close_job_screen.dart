@@ -3,6 +3,7 @@ import '../../../app/app_state.dart';
 import '../../../app/device.dart';
 import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/common.dart';
 
 /// Close the job on the technician's phone (PRACFIELD-47): the outcome,
 /// what was done, after photos and the customer's signature.
@@ -23,7 +24,7 @@ class _CloseJobScreenState extends State<CloseJobScreen> {
   late final _summary = TextEditingController(text: AppScope.read(context).byId(widget.requestId)?.diagnosis);
   final _signer = TextEditingController();
   final _signature = SignatureController();
-  final List<String> _afterPhotos = [];
+  final List<PickedPhoto> _afterPhotos = [];
   bool _showErrors = false;
   bool _signing = false;
 
@@ -45,28 +46,28 @@ class _CloseJobScreenState extends State<CloseJobScreen> {
 
   Future<void> _addAfterPhoto() async {
     final picked = await DeviceScope.of(context).pickPhoto(camera: true);
-    if (picked != null && mounted) setState(() => _afterPhotos.add(picked.name));
+    if (picked != null && mounted) setState(() => _afterPhotos.add(picked));
   }
 
-  void _submit(ServiceRequest r) {
+  Future<void> _submit(ServiceRequest r) async {
     FocusScope.of(context).unfocus();
     if (_problems(r).isNotEmpty) {
       setState(() => _showErrors = true);
       return;
     }
-    final closed = AppScope.read(context).closeVisit(
+    final closed = await AppScope.read(context).closeVisit(
       r.id,
       outcome: _outcome,
       summary: _summary.text.trim(),
       signedBy: _outcome.needsSignature ? _signer.text.trim() : null,
       afterPhotos: _afterPhotos,
     );
-    if (!closed) return;
+    if (!closed || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
           content: Text(_outcome == VisitOutcome.needsParts
               ? '${r.id} is on parts hold. Dispatch will book the return visit.'
-              : '${r.id} closed. The customer has been told.')),
+              : '${r.id} closed. The customer can see it in their app.')),
     );
     widget.onClosed();
   }
@@ -138,8 +139,8 @@ class _CloseJobScreenState extends State<CloseJobScreen> {
                             color: AppTheme.surfaceSelected,
                             borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                           ),
-                          child:
-                              Tooltip(message: p, child: const Icon(Icons.image_outlined, color: AppTheme.textMuted)),
+                          child: Tooltip(
+                              message: p.name, child: const Icon(Icons.image_outlined, color: AppTheme.textMuted)),
                         ),
                       InkWell(
                         onTap: _addAfterPhoto,
@@ -201,11 +202,10 @@ class _CloseJobScreenState extends State<CloseJobScreen> {
                       child: Text(p, style: const TextStyle(fontSize: 13, height: 1.4, color: AppTheme.danger)),
                     ),
                   if (problems.isNotEmpty) const SizedBox(height: 4),
-                  ElevatedButton(
+                  AsyncButton(
+                    _outcome == VisitOutcome.needsParts ? 'Submit and put on parts hold' : 'Submit and close job',
                     onPressed: () => _submit(r),
                     style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                    child: Text(
-                        _outcome == VisitOutcome.needsParts ? 'Submit and put on parts hold' : 'Submit and close job'),
                   ),
                 ],
               ),

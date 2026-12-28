@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import '../models/billing.dart';
 import '../models/service_request.dart';
 import '../models/user_role.dart';
+import 'device.dart';
 
 /// Who is signed in, as which role, and the shared list of service requests.
 ///
@@ -134,21 +135,27 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Adds a request from the create-request flow and returns it.
-  ServiceRequest createRequest({
+  /// The accounts a dispatcher can raise a request for, as (id, name). Empty
+  /// in the demo, where new requests go to the demo customer.
+  List<(String, String)> get customerAccounts => const [];
+
+  // The actions below change something on a request. They return false when
+  // the change was refused; the reason has then already been shown.
+
+  /// Adds a request from the create-request flow and returns it, or null.
+  Future<ServiceRequest?> createRequest({
     required String equipmentName,
     required RequestCategory category,
     required String description,
-    required int photoCount,
     Equipment? equipment,
     String site = 'Meridian House',
     Priority priority = Priority.normal,
-    List<String> photoNames = const [],
-  }) {
+    List<PickedPhoto> photos = const [],
+    String? customerId,
+  }) async {
     final id = 'SR-${_nextId++}';
     final tag = 'EQ-${_nextId - 4800}';
-    final photos = photoNames.isNotEmpty ? photoNames : [for (var i = 0; i < photoCount; i++) 'IMG_${5100 + i}.jpg'];
-    photoCount = photos.length;
+    final photoCount = photos.length;
     final request = ServiceRequest(
       id: id,
       title: description.isEmpty ? '$equipmentName needs attention' : _firstSentence(description),
@@ -164,7 +171,7 @@ class AppState extends ChangeNotifier {
       raised: 'raised just now',
       raisedFull: 'Raised just now by Priya Raman',
       attachments: [
-        for (final (i, name) in photos.indexed) Attachment(name, 'photo ${i + 1}'),
+        for (final (i, p) in photos.indexed) Attachment(p.name, 'photo ${i + 1}'),
       ],
       activity: [
         Activity(
@@ -180,7 +187,7 @@ class AppState extends ChangeNotifier {
     return request;
   }
 
-  void assign(String id, Technician tech) {
+  Future<bool> assign(String id, Technician tech) async {
     _update(id, (r) {
       final history = r.timeline.where((a) => a.kind != ActivityKind.waiting).toList()
         ..add(Activity(ActivityKind.assigned, 'Assigned to ${tech.name}', tech.note, 'Just now'));
@@ -190,10 +197,11 @@ class AppState extends ChangeNotifier {
         activity: history,
       );
     });
+    return true;
   }
 
   /// PRACFIELD-21: dispatchers raise or lower a request's priority.
-  void setPriority(String id, Priority priority) {
+  Future<bool> setPriority(String id, Priority priority) async {
     _update(id, (r) {
       if (r.priority == priority) return r;
       final raised = priority.index < r.priority.index;
@@ -210,11 +218,12 @@ class AppState extends ChangeNotifier {
         ],
       );
     });
+    return true;
   }
 
   /// PRACFIELD-19: book the assigned technician's visit. The customer
   /// notification is simulated with a timeline entry until there is a backend.
-  void schedule(String id, DateTime when) {
+  Future<bool> schedule(String id, DateTime when) async {
     _update(id, (r) {
       final label = formatDeadline(when, DateTime.now());
       return r.copyWith(
@@ -226,11 +235,12 @@ class AppState extends ChangeNotifier {
         ],
       );
     });
+    return true;
   }
 
   /// PRACFIELD-25: the technician starts work; the start time is recorded
   /// and the dispatcher sees the job move to In progress.
-  void startJob(String id, {DateTime? at}) {
+  Future<bool> startJob(String id, {DateTime? at}) async {
     final when = at ?? DateTime.now();
     _update(id, (r) {
       final resuming = r.startedAt != null;
@@ -244,10 +254,11 @@ class AppState extends ChangeNotifier {
         ],
       );
     });
+    return true;
   }
 
   /// PRACFIELD-26: save or edit the diagnosis while the job is open.
-  void saveDiagnosis(String id, String text) {
+  Future<bool> saveDiagnosis(String id, String text) async {
     final value = text.trim();
     _update(id, (r) {
       if (value.isEmpty || value == r.diagnosis || !r.status.isOpen) return r;
@@ -260,22 +271,24 @@ class AppState extends ChangeNotifier {
         ],
       );
     });
+    return true;
   }
 
   /// PRACFIELD-27: tick or untick a checklist item while the job is open.
-  void setCheck(String id, String label, bool done) {
+  Future<bool> setCheck(String id, String label, bool done) async {
     _update(id, (r) {
       if (!r.status.isOpen) return r;
       final next = {...r.checksDone};
       done ? next.add(label) : next.remove(label);
       return r.copyWith(checksDone: next);
     });
+    return true;
   }
 
   /// PRACFIELD-28: add a part, or top up the quantity if it's already listed.
-  void addPart(String id, String name, int quantity) {
+  Future<bool> addPart(String id, String name, int quantity) async {
     final clean = name.trim();
-    if (clean.isEmpty || quantity < 1) return;
+    if (clean.isEmpty || quantity < 1) return false;
     _update(id, (r) {
       if (!r.status.isOpen) return r;
       final i = r.parts.indexWhere((p) => p.name.toLowerCase() == clean.toLowerCase());
@@ -286,10 +299,11 @@ class AppState extends ChangeNotifier {
         activity: [...r.timeline, Activity(ActivityKind.note, 'Part added', '$quantity × $clean', 'Just now')],
       );
     });
+    return true;
   }
 
   /// Change a part's quantity; zero removes it.
-  void setPartQuantity(String id, String name, int quantity) {
+  Future<bool> setPartQuantity(String id, String name, int quantity) async {
     _update(id, (r) {
       if (!r.status.isOpen) return r;
       final parts = [
@@ -298,10 +312,12 @@ class AppState extends ChangeNotifier {
       ];
       return r.copyWith(parts: parts);
     });
+    return true;
   }
 
   /// PRACFIELD-46: the technician adds a photo as evidence while on the job.
-  void addEvidencePhoto(String id, String fileName) {
+  Future<bool> addEvidencePhoto(String id, PickedPhoto photo) async {
+    final fileName = photo.name;
     _update(id, (r) {
       if (!r.status.isOpen) return r;
       return r.copyWith(
@@ -312,19 +328,20 @@ class AppState extends ChangeNotifier {
         ],
       );
     });
+    return true;
   }
 
   /// PRACFIELD-47: the technician closes the visit from the phone. A fix
   /// needs the required checklist done; "needs parts" puts the job on parts
   /// hold for a return visit; "not a fault" closes it without the checklist.
   /// Returns false when a fix is blocked by the checklist.
-  bool closeVisit(
+  Future<bool> closeVisit(
     String id, {
     required VisitOutcome outcome,
     required String summary,
     String? signedBy,
-    List<String> afterPhotos = const [],
-  }) {
+    List<PickedPhoto> afterPhotos = const [],
+  }) async {
     final r = byId(id);
     if (r == null || !r.status.isOpen) return false;
     if (outcome == VisitOutcome.fixed && !r.canResolve) return false;
@@ -333,7 +350,7 @@ class AppState extends ChangeNotifier {
       return r.copyWith(
         status: outcome == VisitOutcome.needsParts ? RequestStatus.partsHold : RequestStatus.resolved,
         diagnosis: r.diagnosis ?? summary,
-        attachments: [...r.attachments, for (final p in afterPhotos) Attachment(p, 'after photo')],
+        attachments: [...r.attachments, for (final p in afterPhotos) Attachment(p.name, 'after photo')],
         activity: [
           ...r.timeline,
           Activity(
@@ -352,7 +369,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  void setStatus(String id, RequestStatus status) {
+  Future<bool> setStatus(String id, RequestStatus status) async {
     _update(id, (r) {
       // A job can't be resolved until its required checklist items are done.
       if (status == RequestStatus.resolved && !r.canResolve) return r;
@@ -363,9 +380,10 @@ class AppState extends ChangeNotifier {
       ];
       return r.copyWith(status: status, activity: history);
     });
+    return true;
   }
 
-  void addNote(String id, String note) {
+  Future<bool> addNote(String id, String note) async {
     final who = switch (_role) {
       UserRole.dispatcher => 'Dispatcher',
       UserRole.customer => 'Customer',
@@ -373,6 +391,7 @@ class AppState extends ChangeNotifier {
     };
     _update(id,
         (r) => r.copyWith(activity: [...r.timeline, Activity(ActivityKind.note, '$who note added', note, 'Just now')]));
+    return true;
   }
 
   /// Invoices for the customer's resolved requests, newest first.
@@ -381,8 +400,9 @@ class AppState extends ChangeNotifier {
           if (r.status == RequestStatus.resolved) Invoice.forRequest(r, paid: _paidInvoices.contains(r.id)),
       ];
 
-  void payInvoice(String requestId) {
+  Future<bool> payInvoice(String requestId) async {
     if (_paidInvoices.add(requestId)) notifyListeners();
+    return true;
   }
 
   void _update(String id, ServiceRequest Function(ServiceRequest) change) {

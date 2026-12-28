@@ -6,13 +6,15 @@ import '../../../theme/app_theme.dart';
 
 /// One photo being sent with a new request.
 class PhotoUpload {
-  final String name;
+  final PickedPhoto photo;
   final String note;
-  final double sizeMb;
   double progress = 0;
   bool failed = false;
 
-  PhotoUpload(this.name, this.note, this.sizeMb);
+  PhotoUpload(this.photo, this.note);
+
+  String get name => photo.name;
+  double get sizeMb => photo.sizeMb;
 
   bool get done => progress >= 1 && !failed;
   bool get uploading => !done && !failed;
@@ -21,19 +23,22 @@ class PhotoUpload {
 /// Step 3 of Report a fault (PRACFIELD-43): take or choose up to six
 /// photos, watch each upload, retry one that fails, then submit or skip.
 ///
-/// Photos come from the device camera or library (PRACFIELD-48). Uploads
-/// are simulated until there is a backend.
+/// Photos come from the device camera or library (PRACFIELD-48). In the demo
+/// the uploads are simulated here; with a backend they are sent on submit,
+/// once the request they belong to exists.
 class PhotoUploadStep extends StatefulWidget {
   static const maxPhotos = 6;
   static const maxSizeMb = 10;
 
-  final ValueChanged<List<String>> onSubmit;
+  final Future<void> Function(List<PickedPhoto> photos) onSubmit;
+
+  final bool simulate;
 
   /// Every third photo loses its connection part way, so the retry path
   /// can be seen in a demo. Tests turn it off.
   final bool simulateFailures;
 
-  const PhotoUploadStep({super.key, required this.onSubmit, this.simulateFailures = true});
+  const PhotoUploadStep({super.key, required this.onSubmit, this.simulate = true, this.simulateFailures = true});
 
   @override
   State<PhotoUploadStep> createState() => _PhotoUploadStepState();
@@ -42,6 +47,14 @@ class PhotoUploadStep extends StatefulWidget {
 class _PhotoUploadStepState extends State<PhotoUploadStep> {
   final List<PhotoUpload> _photos = [];
   final Map<PhotoUpload, Timer> _timers = {};
+  bool _submitting = false;
+
+  Future<void> _submit(List<PickedPhoto> photos) async {
+    setState(() => _submitting = true);
+    await widget.onSubmit(photos);
+    if (mounted) setState(() => _submitting = false);
+  }
+
   @override
   void dispose() {
     for (final t in _timers.values) {
@@ -60,8 +73,10 @@ class _PhotoUploadStepState extends State<PhotoUploadStep> {
           .showSnackBar(SnackBar(content: Text('${picked.name} is ${picked.sizeMb} MB. Photos can be up to 10 MB.')));
       return;
     }
-    final photo = PhotoUpload(picked.name, camera ? 'Camera photo' : 'From photo library', picked.sizeMb);
+    final photo = PhotoUpload(picked, camera ? 'Camera photo' : 'From photo library');
+    if (!widget.simulate) photo.progress = 1;
     setState(() => _photos.add(photo));
+    if (!widget.simulate) return;
     _upload(photo, failAt: widget.simulateFailures && _photos.length % 3 == 0 ? 0.34 : null);
   }
 
@@ -126,7 +141,11 @@ class _PhotoUploadStepState extends State<PhotoUploadStep> {
               ),
               const SizedBox(height: 18),
               for (final p in _photos) ...[
-                _UploadRow(photo: p, onRetry: () => _retry(p), onRemove: () => _remove(p)),
+                _UploadRow(
+                    photo: p,
+                    doneLabel: widget.simulate ? 'Uploaded' : 'Ready',
+                    onRetry: () => _retry(p),
+                    onRemove: () => _remove(p)),
                 const SizedBox(height: 10),
               ],
               if (!full)
@@ -169,7 +188,7 @@ class _PhotoUploadStepState extends State<PhotoUploadStep> {
                   Expanded(
                     flex: 2,
                     child: OutlinedButton(
-                      onPressed: () => widget.onSubmit(const []),
+                      onPressed: _submitting ? null : () => _submit(const []),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       child: const Text('Skip'),
                     ),
@@ -178,9 +197,10 @@ class _PhotoUploadStepState extends State<PhotoUploadStep> {
                   Expanded(
                     flex: 3,
                     child: ElevatedButton(
-                      onPressed: busy || failed ? null : () => widget.onSubmit([for (final p in _photos) p.name]),
+                      onPressed:
+                          busy || failed || _submitting ? null : () => _submit([for (final p in _photos) p.photo]),
                       style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                      child: Text(busy ? 'Uploading…' : 'Submit request'),
+                      child: Text(_submitting ? 'Sending…' : (busy ? 'Uploading…' : 'Submit request')),
                     ),
                   ),
                 ],
@@ -230,10 +250,11 @@ class _SourceButton extends StatelessWidget {
 
 class _UploadRow extends StatelessWidget {
   final PhotoUpload photo;
+  final String doneLabel;
   final VoidCallback onRetry;
   final VoidCallback onRemove;
 
-  const _UploadRow({required this.photo, required this.onRetry, required this.onRemove});
+  const _UploadRow({required this.photo, required this.doneLabel, required this.onRetry, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +262,7 @@ class _UploadRow extends StatelessWidget {
     final (state, color, note) = p.failed
         ? ('Failed', AppTheme.danger, 'Connection lost — tap to retry')
         : p.done
-            ? ('Uploaded', AppTheme.success, '${p.sizeMb} MB · ${p.note}')
+            ? (doneLabel, AppTheme.success, '${p.sizeMb} MB · ${p.note}')
             : ('${(p.progress * 100).round()}%', AppTheme.accent, 'Uploading · ${p.note}');
     return Material(
       color: AppTheme.surfaceCard,

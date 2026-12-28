@@ -200,9 +200,9 @@ class _Actions extends StatelessWidget {
       messenger.showSnackBar(const SnackBar(content: Text('Pick a time in the future.')));
       return;
     }
-    app.schedule(request.id, when);
+    if (!await app.schedule(request.id, when)) return;
     messenger.showSnackBar(
-      SnackBar(content: Text('Visit booked for ${formatDeadline(when, now)}. ${request.contact.name} was notified.')),
+      SnackBar(content: Text('Visit booked for ${formatDeadline(when, now)}.')),
     );
   }
 
@@ -257,10 +257,11 @@ class _Actions extends StatelessWidget {
           note,
           if (request.status == RequestStatus.assigned || request.status == RequestStatus.partsHold)
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 final now = DateTime.now();
-                app.startJob(request.id, at: now);
-                ScaffoldMessenger.of(context).showSnackBar(
+                if (!await app.startJob(request.id, at: now)) return;
+                messenger.showSnackBar(
                   SnackBar(content: Text('Job started at ${formatTime(now)}. Dispatch can see it.')),
                 );
               },
