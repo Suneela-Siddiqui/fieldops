@@ -158,3 +158,6 @@ insert into public.activity (request_id, kind, title, body, created_at) values
     'Roof access via north stairwell, key at reception. Site open until 18:00.', now() - interval '1 hour 17 minutes');
 
 select private.raise_invoice(r) from public.service_requests r where r.status = 'resolved';
+
+insert into public.payment_details (account_name, bank_name, account_number, instructions)
+values ('FieldOps Demo Ltd', 'Example Bank', '00-00-00 12345678', 'Demo details. Do not send money.');

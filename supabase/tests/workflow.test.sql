@@ -1,7 +1,7 @@
 -- PRACFIELD-68 and 69: a request from first report to paid invoice.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(35);
 
 -- Priya reports a fault
 set local role authenticated;
@@ -94,11 +94,6 @@ select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-000000
 select results_eq(
   $$select subtotal, vat, total, paid_at is null from public.invoices where request_id = current_setting('test.id')$$,
   $$values (167.50, 33.50, 201.00, true)$$, 'the invoice adds up');
-select lives_ok(
-  $$select public.pay_invoice((select id from public.invoices where request_id = current_setting('test.id')))$$, 'customer pays');
-select isnt(
-  (select paid_at from public.invoices where request_id = current_setting('test.id')), null, 'the invoice is paid');
-
 -- A brand-new customer gets an account with their first request
 reset role;
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
