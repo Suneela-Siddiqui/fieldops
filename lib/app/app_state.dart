@@ -41,7 +41,12 @@ class AppState extends ChangeNotifier {
   ValueChanged<String>? onMessage;
 
   /// The signed-in person and, for customers, their company.
-  String get userName => _role.demoUser.$1;
+  String get userName => _demoProfiles[_role]?.$1 ?? _role.demoUser.$1;
+  String get userPhone => _demoProfiles[_role]?.$2 ?? '';
+  final Map<UserRole, (String, String)> _demoProfiles = {};
+
+  /// What they sign in with; empty in the demo.
+  String get userEmail => '';
   String get companyName => demoCustomer;
 
   String get userInitials {
@@ -137,6 +142,15 @@ class AppState extends ChangeNotifier {
   Future<String?> sendPasswordReset(String email) async => null;
 
   Future<String?> setNewPassword(String password) async => null;
+
+  /// PRACFIELD-79: the signed-in person's own details.
+  Future<String?> updateMyProfile({required String name, required String phone}) async {
+    _demoProfiles[_role] = (name, phone);
+    notifyListeners();
+    return null;
+  }
+
+  Future<String?> changePassword({required String current, required String password}) async => null;
 
   void switchRole(UserRole role) {
     if (role == _role) return;

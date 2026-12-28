@@ -425,7 +425,9 @@ class _RegisterFormState extends State<_RegisterForm> {
 class NewPasswordField extends StatefulWidget {
   final ValueChanged<String> onChanged;
 
-  const NewPasswordField({super.key, required this.onChanged});
+  final String label;
+
+  const NewPasswordField({super.key, required this.onChanged, this.label = 'Password'});
 
   @override
   State<NewPasswordField> createState() => _NewPasswordFieldState();
@@ -447,7 +449,7 @@ class _NewPasswordFieldState extends State<NewPasswordField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LabeledField(
-          label: 'Password',
+          label: widget.label,
           obscure: true,
           autofillHints: const [AutofillHints.newPassword],
           validator: Validators.newPassword,
