@@ -5,6 +5,7 @@ import '../../app/router.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../profile_dialog.dart';
 import '../create_request_screen.dart';
 import 'queue_view.dart';
 import 'request_detail_view.dart';
@@ -305,15 +306,28 @@ class _Sidebar extends StatelessWidget {
                 BoxDecoration(color: AppTheme.surfacePage, borderRadius: BorderRadius.circular(AppTheme.radiusMd)),
             child: Row(
               children: [
-                InitialsAvatar(app.userInitials, size: 30),
-                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(app.userName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      Text(app.role.label, style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
-                    ],
+                  child: Tooltip(
+                    message: 'My profile',
+                    child: InkWell(
+                      onTap: () => showMyProfile(context),
+                      child: Row(
+                        children: [
+                          InitialsAvatar(app.userInitials, size: 30),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(app.userName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                Text('${app.role.label} · Edit profile',
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 LinkText('Exit', onTap: app.signOut, fontSize: 12),
@@ -409,7 +423,11 @@ class _NarrowLayout extends StatelessWidget {
           PopupMenuButton<Object>(
             tooltip: 'Account',
             icon: InitialsAvatar(app.userInitials, size: 32),
-            onSelected: (v) => v is UserRole ? onSwitchRole(v) : app.signOut(),
+            onSelected: (v) => switch (v) {
+              UserRole() => onSwitchRole(v),
+              'profile' => showMyProfile(context),
+              _ => app.signOut(),
+            },
             itemBuilder: (_) => [
               PopupMenuItem<Object>(
                 enabled: false,
@@ -421,6 +439,7 @@ class _NarrowLayout extends StatelessWidget {
                   CheckedPopupMenuItem<Object>(value: r, checked: r == app.role, child: Text('View as ${r.label}')),
                 const PopupMenuDivider(),
               ],
+              const PopupMenuItem<Object>(value: 'profile', child: Text('My profile')),
               const PopupMenuItem<Object>(value: 'signout', child: Text('Sign out')),
             ],
           ),

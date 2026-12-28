@@ -11,6 +11,7 @@ import '../console/equipment_view.dart';
 import '../console/invoices_view.dart';
 import '../console/parts_view.dart';
 import '../console/schedule_view.dart';
+import '../profile_dialog.dart';
 import 'customer/customer_request_detail.dart';
 import 'customer/my_requests_view.dart';
 import 'customer/report_fault_screen.dart';
@@ -219,6 +220,14 @@ Future<void> showAccountSheet(BuildContext context) {
               ),
               const SizedBox(height: 20),
             ],
+            OutlinedButton(
+              onPressed: () {
+                Navigator.of(sheet).pop();
+                showMyProfile(context);
+              },
+              child: const Text('My profile'),
+            ),
+            const SizedBox(height: 10),
             OutlinedButton(
               onPressed: () {
                 Navigator.of(sheet).pop();

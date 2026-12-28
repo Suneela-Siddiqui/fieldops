@@ -37,6 +37,7 @@ class SupabaseAppState extends AppState {
   Future<void>? _opening;
   bool _recovering = false;
   String _name = '';
+  String _phone = '';
   String _company = '';
 
   bool _loaded = false;
@@ -97,6 +98,12 @@ class SupabaseAppState extends AppState {
 
   @override
   String get userName => _name;
+
+  @override
+  String get userPhone => _phone;
+
+  @override
+  String get userEmail => _client.auth.currentUser?.email ?? '';
 
   @override
   String get companyName => _company;
@@ -257,11 +264,14 @@ class SupabaseAppState extends AppState {
   Future<void> _loadProfile(String userId) async {
     final me = await _client
         .from('profiles')
-        .select('role, full_name, company_name, customers(name), technicians(short_name)')
+        .select('role, full_name, phone, company_name, customers(name), contacts(phone), technicians(phone)')
         .eq('id', userId)
         .single();
     if (_userId != userId) return; // signed out meanwhile
     _name = me['full_name'] as String;
+    // Dispatch may have corrected the number others see.
+    final shown = (me['technicians'] ?? me['contacts']) as Row?;
+    _phone = (shown ?? me)['phone'] as String;
     _company = (me['customers'] as Map?)?['name'] as String? ?? me['company_name'] as String;
     setSession(signedIn: true, role: UserRole.values.byName(me['role'] as String));
   }
@@ -272,6 +282,7 @@ class SupabaseAppState extends AppState {
     _opening = null;
     _recovering = false;
     _name = '';
+    _phone = '';
     _company = '';
     _loaded = false;
     _loadError = null;
@@ -323,6 +334,30 @@ class SupabaseAppState extends AppState {
         await _client.auth.updateUser(UserAttributes(password: password));
         _recovering = false;
         notifyListeners();
+      });
+
+  @override
+  Future<String?> updateMyProfile({required String name, required String phone}) async {
+    final error = await _save('update_my_profile', {'p_name': name, 'p_phone': phone});
+    if (error == null) {
+      _name = name;
+      _phone = phone;
+      notifyListeners();
+    }
+    return error;
+  }
+
+  /// Asks for the current password, so nobody can lock someone out of a
+  /// computer they left signed in.
+  @override
+  Future<String?> changePassword({required String current, required String password}) => _attempt(() async {
+        try {
+          await _client.auth.signInWithPassword(email: userEmail, password: current);
+        } on AuthException catch (e) {
+          if (e.code == 'invalid_credentials') throw const AuthException('Your current password is not right.');
+          rethrow;
+        }
+        await _client.auth.updateUser(UserAttributes(password: password));
       });
 
   @override

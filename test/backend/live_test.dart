@@ -251,4 +251,28 @@ void main() {
     expect(await dispatcher.saveContact(company, const Contact('Omar', 'Chef', '', '')), isNull);
     expect(dispatcher.customers.firstWhere((c) => c.id == company.id).contacts, hasLength(2));
   });
+
+  test('people change their own details and password', skip: skip, () async {
+    final email = 'pat${DateTime.now().microsecondsSinceEpoch}@example.com';
+    final pat = _Person().app;
+    expect(await pat.register(fullName: 'Pat', email: email, password: 'Fieldops2026!x'), isNull);
+    expect(await pat.updateMyProfile(name: 'Pat Lee', phone: '555'), isNull);
+    expect((pat.userName, pat.userPhone, pat.userEmail), ('Pat Lee', '555', email));
+
+    // The contact card on a new request has the new number.
+    final request = await pat.createRequest(
+        equipmentName: 'Boiler', category: RequestCategory.plumbing, description: 'Cold', site: 'Shop');
+    expect((request!.contact.name, request.contact.phone), ('Pat Lee', '555'));
+    expect(await pat.updateMyProfile(name: 'Pat Lee', phone: '556'), isNull);
+    expect(pat.byId(request.id)!.contact.phone, '556');
+
+    expect(
+        await pat.changePassword(current: 'wrong', password: 'Fieldops2027!x'), 'Your current password is not right.');
+    expect(await pat.changePassword(current: 'Fieldops2026!x', password: 'Fieldops2027!x'), isNull);
+    expect(pat.signedIn, isTrue);
+    await pat.signOut();
+    expect(await pat.signInWithPassword(login: email, password: 'Fieldops2026!x'), isNotNull);
+    expect(await pat.signInWithPassword(login: email, password: 'Fieldops2027!x'), isNull);
+    expect(pat.userPhone, '556');
+  });
 }
