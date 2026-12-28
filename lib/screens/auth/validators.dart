@@ -18,9 +18,12 @@ class Validators {
   /// Engineers sign in on the phone with their ID, such as ENG-2214 (PRACFIELD-40).
   static String? engineerId(String? value) {
     final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Enter your engineer ID.';
+    if (v.isEmpty) return 'Enter your email or engineer ID.';
     return _engineerId.hasMatch(v) ? null : 'Engineer IDs look like ENG-2214.';
   }
+
+  /// Engineers who signed up themselves use their email (PRACFIELD-78).
+  static String? engineerLogin(String? value) => (value ?? '').contains('@') ? email(value) : engineerId(value);
 
   /// Sign in only needs something typed; strength rules apply on sign-up.
   static String? password(String? value) => (value == null || value.isEmpty) ? 'Enter your password.' : null;

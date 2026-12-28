@@ -45,7 +45,7 @@ class SupabaseAppState extends AppState {
   List<Invoice> _invoices = const [];
   PaymentDetails? _paymentDetails;
   List<Technician> _technicians = const [];
-  List<(String, String)> _customers = const [];
+  List<Customer> _customers = const [];
 
   /// Checklist items by id. Categories share some labels. They only change with a release.
   Map<int, (RequestCategory, String)> _checklist = const {};
@@ -87,7 +87,10 @@ class SupabaseAppState extends AppState {
   PaymentDetails? get paymentDetails => _paymentDetails;
 
   @override
-  List<(String, String)> get customerAccounts => _customers;
+  List<(String, String)> get customerAccounts => [for (final c in _customers) (c.id, c.name)];
+
+  @override
+  List<Customer> get customers => _customers;
 
   @override
   bool get recoveringPassword => _recovering;
@@ -142,8 +145,8 @@ class SupabaseAppState extends AppState {
   Future<void> _loadRequests(String userId) async {
     final [rows, technicians, customers, paymentDetails, checklist] = await Future.wait<List<Row>>([
       _client.from('service_requests').select(requestColumns).order('created_at', ascending: false),
-      _client.from('technicians').select().order('name'),
-      _client.from('customers').select('id, name').order('name'),
+      _client.from('technicians').select('*, technician_logins(email)').order('name'),
+      _client.from('customers').select('id, name, contacts(*)').order('name'),
       _client.from('payment_details').select(),
       _checklist.isEmpty ? _client.from('checklist_items').select('id, category, label') : Future.value(const <Row>[]),
     ]);
@@ -154,7 +157,7 @@ class SupabaseAppState extends AppState {
           c['id'] as int: (RequestCategory.values.byName(c['category'] as String), c['label'] as String),
       };
     }
-    _customers = [for (final c in customers) (c['id'] as String, c['name'] as String)];
+    _customers = [for (final c in customers) customerFromRow(c)];
     _paymentDetails = paymentDetails.isEmpty ? null : paymentDetailsFromRow(paymentDetails.single);
     _technicians = [for (final t in technicians) technicianFromRow(t)];
 
@@ -374,7 +377,7 @@ class SupabaseAppState extends AppState {
   /// Typing the name or tag of registered equipment reuses its record.
   String? _knownEquipment(String typed, String? customerId) {
     final text = typed.trim().toLowerCase();
-    final customer = _customers.where((c) => c.$1 == customerId).firstOrNull?.$2;
+    final customer = _customers.where((c) => c.id == customerId).firstOrNull?.name;
     return _requests
         .where((r) => customer == null || r.customer == customer)
         .map((r) => r.equipment)
@@ -506,6 +509,56 @@ class SupabaseAppState extends AppState {
   @override
   Future<bool> rejectPayment(String requestId, String reason) =>
       _callOnInvoice('reject_payment', requestId, {'p_reason': reason});
+
+  // People -------------------------------------------------------------------
+
+  @override
+  Future<String?> saveTechnician({
+    String? id,
+    required String name,
+    required String email,
+    String phone = '',
+    List<String> skills = const [],
+    String note = '',
+  }) =>
+      _save('save_technician', {
+        'p_id': id,
+        'p_name': name,
+        'p_email': email,
+        'p_phone': phone,
+        'p_skills': skills,
+        'p_note': note,
+      });
+
+  @override
+  Future<String?> addCustomer(String name, Contact contact) => _save('add_customer', {
+        'p_name': name,
+        'p_contact_name': contact.name,
+        'p_job_title': contact.role,
+        'p_phone': contact.phone,
+        'p_email': contact.email,
+      });
+
+  @override
+  Future<String?> renameCustomer(Customer customer, String name) =>
+      _save('rename_customer', {'p_id': customer.id, 'p_name': name});
+
+  @override
+  Future<String?> saveContact(Customer customer, Contact contact) => _save('save_contact', {
+        'p_customer_id': customer.id,
+        'p_id': contact.id.isEmpty ? null : contact.id,
+        'p_name': contact.name,
+        'p_job_title': contact.role,
+        'p_phone': contact.phone,
+        'p_email': contact.email,
+      });
+
+  /// Like [_call], but returns what went wrong so a form can show it.
+  Future<String?> _save(String function, Map<String, dynamic> params) async {
+    final error = await _attempt(() => _client.rpc(function, params: params));
+    if (error == null) await _tryRefresh();
+    return error;
+  }
 
   Future<bool> _callOnInvoice(String function, String requestId, [Map<String, dynamic> params = const {}]) async {
     final invoice = _invoices.where((i) => i.request.id == requestId).firstOrNull;

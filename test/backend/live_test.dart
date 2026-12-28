@@ -216,4 +216,39 @@ void main() {
     expect(customer.byId(resolved)!.status, RequestStatus.newRequest);
     expect(customer.invoices.map((i) => i.request.id), contains(resolved));
   });
+
+  test('dispatch adds an engineer and a customer, who sign up and are linked', skip: skip, () async {
+    final dispatcher = (await _Person.signIn('dispatch@fieldops.example')).app;
+    // Unique, so the test can run again on the same database.
+    final tag = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    Future<SupabaseAppState> signUp(String name, String email) async {
+      final person = _Person().app;
+      expect(await person.register(fullName: name, email: email, password: 'Fieldops2026!x'), isNull);
+      return person;
+    }
+
+    expect(await dispatcher.saveTechnician(name: 'Alex $tag', email: 'priya@fieldops.example'),
+        'That email already belongs to Priya Raman.');
+    expect(await dispatcher.saveTechnician(name: 'Alex $tag', email: 'alex$tag@example.com', skills: ['HVAC']), isNull);
+    final added = dispatcher.technicians.firstWhere((t) => t.name == 'Alex $tag');
+    expect((added.email, added.hasLogin), ('alex$tag@example.com', false));
+    final engineer = await signUp('Somebody', 'alex$tag@example.com');
+    expect(engineer.role, UserRole.technician);
+    expect(engineer.userName, 'Alex $tag');
+    expect(engineer.technicians.single.email, '', reason: 'only dispatch sees login emails');
+
+    final contact = Contact('Nina $tag', '', '', 'nina$tag@example.com');
+    expect(await dispatcher.addCustomer('Orchard $tag', contact), isNull);
+    final customer = await signUp('Nina $tag', 'nina$tag@example.com');
+    expect(customer.role, UserRole.customer);
+    expect(customer.companyName, 'Orchard $tag');
+
+    await dispatcher.reload();
+    expect(dispatcher.technicians.firstWhere((t) => t.name == 'Alex $tag').hasLogin, isTrue);
+    final company = dispatcher.customers.firstWhere((c) => c.name == 'Orchard $tag');
+    expect(company.contacts.single.hasLogin, isTrue);
+    expect(await dispatcher.renameCustomer(company, 'Orchard Ltd $tag'), isNull);
+    expect(await dispatcher.saveContact(company, const Contact('Omar', 'Chef', '', '')), isNull);
+    expect(dispatcher.customers.firstWhere((c) => c.id == company.id).contacts, hasLength(2));
+  });
 }

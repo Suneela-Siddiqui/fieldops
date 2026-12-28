@@ -65,7 +65,15 @@ class AppState extends ChangeNotifier {
   UserRole get role => _role;
 
   /// Every engineer the signed-in person may know about.
-  List<Technician> get technicians => Technician.roster;
+  List<Technician> get technicians => _technicians;
+  List<Technician> _technicians = Technician.roster;
+
+  /// Every company, for dispatch.
+  List<Customer> get customers => _customers;
+  late List<Customer> _customers = [
+    for (final name in {for (final r in _requests) r.customer})
+      Customer(name, name, [_requests.firstWhere((r) => r.customer == name).contact]),
+  ];
 
   Technician? technicianNamed(String? shortName) => technicians.where((t) => t.shortName == shortName).firstOrNull;
 
@@ -400,6 +408,76 @@ class AppState extends ChangeNotifier {
               Activity(ActivityKind.escalated, 'Reopened by $userName', reason, 'Just now'),
             ]));
     return true;
+  }
+
+  // Managing people (PRACFIELD-78). Each returns what went wrong, or null.
+
+  /// Adds an engineer, or edits the one with [id].
+  Future<String?> saveTechnician({
+    String? id,
+    required String name,
+    required String email,
+    String phone = '',
+    List<String> skills = const [],
+    String note = '',
+  }) async {
+    final old = _technicians.where((t) => id != null && t.id == id).firstOrNull;
+    final parts = name.split(RegExp(r'\s+'));
+    final saved = Technician(
+      id: old?.id ?? 'demo-${_technicians.length + 1}',
+      name: name,
+      // The demo's jobs point at the short name, so it stays.
+      shortName: old?.shortName ?? (parts.length == 1 ? name : '${name[0]}. ${parts.skip(1).join(' ')}'),
+      note: note,
+      skills: skills,
+      phone: phone,
+      engineerId: old?.engineerId ?? 'ENG-${2214 + _technicians.length}',
+      email: email,
+      hasLogin: old?.hasLogin ?? false,
+    );
+    _technicians = [
+      for (final t in _technicians)
+        if (t == old) saved else t,
+      if (old == null) saved,
+    ];
+    notifyListeners();
+    return null;
+  }
+
+  Future<String?> addCustomer(String name, Contact contact) async {
+    if (_customers.any((c) => c.name.toLowerCase() == name.toLowerCase())) {
+      return 'You already have a customer called $name.';
+    }
+    _customers = [..._customers, Customer(name, name, const [])];
+    return saveContact(_customers.last, contact);
+  }
+
+  Future<String?> renameCustomer(Customer customer, String name) async {
+    _replaceCustomer(customer, Customer(customer.id, name, customer.contacts));
+    return null;
+  }
+
+  Future<String?> saveContact(Customer customer, Contact contact) async {
+    final saved = Contact(
+        contact.name, contact.role.isEmpty ? Contact.noTitle : contact.role, contact.phone, contact.email,
+        id: contact.id.isEmpty ? '${customer.id}-${customer.contacts.length}' : contact.id,
+        hasLogin: contact.id.isNotEmpty && contact.hasLogin);
+    _replaceCustomer(
+        customer,
+        Customer(customer.id, customer.name, [
+          for (final c in customer.contacts)
+            if (c.id == contact.id) saved else c,
+          if (contact.id.isEmpty) saved,
+        ]));
+    return null;
+  }
+
+  void _replaceCustomer(Customer old, Customer updated) {
+    _customers = [
+      for (final c in _customers)
+        if (c.id == old.id) updated else c,
+    ];
+    notifyListeners();
   }
 
   Future<bool> addNote(String id, String note) async {

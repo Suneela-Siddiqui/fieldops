@@ -225,6 +225,13 @@ class Technician {
   final List<String> skills;
   final String phone;
 
+  /// "ENG-2214", and the email they sign in with. Only dispatch sees the email.
+  final String engineerId;
+  final String email;
+
+  /// False until they create their account.
+  final bool hasLogin;
+
   const Technician({
     this.id = '',
     required this.name,
@@ -232,6 +239,9 @@ class Technician {
     required this.note,
     this.skills = const [],
     this.phone = '',
+    this.engineerId = '',
+    this.email = '',
+    this.hasLogin = true,
   });
 
   String get initials {
@@ -244,6 +254,8 @@ class Technician {
   /// The demo's engineers. Screens use `AppState.technicians`.
   static const roster = [
     Technician(
+      id: 'demo-1',
+      engineerId: 'ENG-2214',
       name: 'Joseph Okafor',
       shortName: 'J. Okafor',
       note: 'HVAC certified · 3.2 km away · free 13:00',
@@ -251,6 +263,8 @@ class Technician {
       phone: '+44 7700 900145',
     ),
     Technician(
+      id: 'demo-2',
+      engineerId: 'ENG-2215',
       name: 'Sara Hartley',
       shortName: 'S. Hartley',
       note: 'HVAC certified · 8.7 km away · free 15:30',
@@ -258,6 +272,8 @@ class Technician {
       phone: '+44 7700 900162',
     ),
     Technician(
+      id: 'demo-3',
+      engineerId: 'ENG-2216',
       name: 'Marco Vella',
       shortName: 'M. Vella',
       note: 'Rooftop access trained · free tomorrow',
@@ -290,7 +306,23 @@ class Contact {
   final String phone;
   final String email;
 
-  const Contact(this.name, this.role, this.phone, this.email);
+  /// The backend's id, and whether this person has an account.
+  final String id;
+  final bool hasLogin;
+
+  /// The [role] shown for someone without a job title.
+  static const noTitle = 'Customer';
+
+  const Contact(this.name, this.role, this.phone, this.email, {this.id = '', this.hasLogin = true});
+}
+
+/// A customer company and the people who work there (PRACFIELD-78).
+class Customer {
+  final String id;
+  final String name;
+  final List<Contact> contacts;
+
+  const Customer(this.id, this.name, this.contacts);
 }
 
 /// One service request, as the dispatcher, the customer and the assigned
@@ -464,11 +496,11 @@ class ServiceRequest {
   }
 }
 
-const _priya = Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co');
-const _tom = Contact('Tom Ellery', 'Kitchen Manager', '+44 7700 900518', 't.ellery@bramblefoods.co');
-const _ade = Contact('Ade Mensah', 'Building Manager', '+44 7700 900233', 'a.mensah@kestrelhouse.co');
-const _lena = Contact('Lena Fischer', 'Site Lead', '+44 7700 900671', 'l.fischer@northgate.co');
-const _owen = Contact('Owen Price', 'Store Manager', '+44 7700 900794', 'o.price@aldwych.co');
+const _priya = Contact('Priya Raman', 'Facilities Manager', '+44 7700 900412', 'p.raman@meridian.co', id: 'priya');
+const _tom = Contact('Tom Ellery', 'Kitchen Manager', '+44 7700 900518', 't.ellery@bramblefoods.co', id: 'tom');
+const _ade = Contact('Ade Mensah', 'Building Manager', '+44 7700 900233', 'a.mensah@kestrelhouse.co', id: 'ade');
+const _lena = Contact('Lena Fischer', 'Site Lead', '+44 7700 900671', 'l.fischer@northgate.co', id: 'lena');
+const _owen = Contact('Owen Price', 'Store Manager', '+44 7700 900794', 'o.price@aldwych.co', id: 'owen');
 
 /// SLA deadlines in the sample data are relative to app start, so the demo
 /// always shows a mix of on-track, at-risk and overdue requests.

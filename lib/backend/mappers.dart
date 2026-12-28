@@ -125,10 +125,21 @@ PaymentDetails paymentDetailsFromRow(Row row) => PaymentDetails(
 
 Contact contactFromRow(Row row) => Contact(
       row['name'] as String,
-      (row['job_title'] as String).isEmpty ? 'Customer' : row['job_title'] as String,
+      (row['job_title'] as String).isEmpty ? Contact.noTitle : row['job_title'] as String,
       row['phone'] as String,
       row['email'] as String,
+      id: row['id'] as String,
+      hasLogin: row['profile_id'] != null,
     );
+
+Customer customerFromRow(Row row) => Customer(
+      row['id'] as String,
+      row['name'] as String,
+      // In the order requests pick one.
+      [for (final c in _rows(row['contacts'])..sort((a, b) => _name(a).compareTo(_name(b)))) contactFromRow(c)],
+    );
+
+String _name(Row row) => row['name'] as String;
 
 Equipment equipmentFromRow(Row row) => Equipment(
       id: row['id'] as String,
@@ -145,6 +156,9 @@ Technician technicianFromRow(Row row) => Technician(
       note: row['availability_note'] as String,
       skills: (row['skills'] as List).cast<String>(),
       phone: row['phone'] as String,
+      engineerId: row['engineer_id'] as String,
+      email: (row['technician_logins'] as Row?)?['email'] as String? ?? '',
+      hasLogin: row['profile_id'] != null,
     );
 
 /// "raised 08:12", "raised yesterday" or "4 days ago".
