@@ -80,12 +80,32 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
     });
   }
 
+  /// Closes both steps of the form, then shows the queue underneath.
+  void _finish() {
+    final router = GoRouter.of(context);
+    Navigator.of(context).popUntil((route) => route.settings is Page);
+    router.go(AppRoutes.requests);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Once submitted, going back must not reopen the filled-in form, where
+    // the same request could be sent twice.
+    return PopScope(
+      canPop: !_submitted,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _finish();
+      },
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surfacePage,
       appBar: AppBar(
-        title: const Text('Add photos'),
+        automaticallyImplyLeading: !_submitted,
+        title: Text(_submitted ? 'Request sent' : 'Add photos'),
         actions: [
           if (!_submitted)
             const Padding(
@@ -235,7 +255,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
         ),
         const Spacer(),
         ElevatedButton(
-          onPressed: () => context.go(AppRoutes.requests),
+          onPressed: _finish,
           child: const Text('Back to requests'),
         ),
       ],
