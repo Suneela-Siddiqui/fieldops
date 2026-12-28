@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/user_role.dart';
 import '../screens/auth/auth_screen.dart';
+import '../screens/auth/new_password_screen.dart';
 import '../screens/console/console_shell.dart';
 import '../screens/mobile/mobile_auth_screen.dart';
 import '../screens/mobile/mobile_shell.dart';
@@ -25,6 +26,9 @@ class AppRoutes {
 
   /// Technicians sign in with their engineer ID in the phone app.
   static const engineerSignIn = '/engineer-sign-in';
+
+  /// Where a password reset link leads.
+  static const newPassword = '/new-password';
   static const requests = '/requests';
 
   static String request(String id) => '$requests/$id';
@@ -52,6 +56,10 @@ GoRouter buildRouter(AppState state, {bool mobile = false}) {
     redirect: (context, s) {
       final path = s.uri.path;
       final onAuthPage = AppRoutes._authPaths.contains(path);
+      if (state.signedIn && state.recoveringPassword) {
+        return path == AppRoutes.newPassword ? null : AppRoutes.newPassword;
+      }
+      if (state.signedIn && path == AppRoutes.newPassword) return AppRoutes.requests;
       if (!state.signedIn) {
         if (onAuthPage) return null;
         // Remember where the user was going and send them there after sign in.
@@ -79,6 +87,10 @@ GoRouter buildRouter(AppState state, {bool mobile = false}) {
       GoRoute(
         path: AppRoutes.resetPassword,
         pageBuilder: (_, s) => page(s, auth(AuthMode.reset)),
+      ),
+      GoRoute(
+        path: AppRoutes.newPassword,
+        pageBuilder: (_, s) => page(s, const NewPasswordScreen()),
       ),
       GoRoute(
         path: AppRoutes.requests,

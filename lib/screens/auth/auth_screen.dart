@@ -34,13 +34,23 @@ class _AuthScreenState extends State<AuthScreen> {
         AuthMode.reset => AppRoutes.resetPassword,
       });
 
-  void _signIn() => AppScope.read(context).signIn(_role);
+  Future<void> _signIn(String email, String password) async {
+    final error = await AppScope.read(context).signInWithPassword(login: email, password: password, role: _role);
+    if (error != null && mounted) showMessage(context, error);
+  }
 
-  void _sendReset() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('If that email is registered, a reset link is on its way.')),
-    );
-    _go(AuthMode.login);
+  Future<void> _register(String name, String email, String password) => registerAccount(
+        context,
+        name: name,
+        email: email,
+        password: password,
+      );
+
+  Future<void> _sendReset(String email) async {
+    final error = await AppScope.read(context).sendPasswordReset(email);
+    if (!mounted) return;
+    showMessage(context, error ?? 'If that email is registered, a reset link is on its way.');
+    if (error == null) _go(AuthMode.login);
   }
 
   @override
@@ -111,13 +121,14 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildForm() {
     return switch (_mode) {
       AuthMode.login => _LoginForm(
+          demo: AppScope.read(context).isDemo,
           role: _role,
           onRole: (r) => setState(() => _role = r),
           onSignIn: _signIn,
           onForgot: () => _go(AuthMode.reset),
           onRegister: () => _go(AuthMode.register),
         ),
-      AuthMode.register => _RegisterForm(onCreate: _signIn, onSignIn: () => _go(AuthMode.login)),
+      AuthMode.register => _RegisterForm(onCreate: _register, onSignIn: () => _go(AuthMode.login)),
       AuthMode.reset => _ResetForm(onSend: _sendReset, onBack: () => _go(AuthMode.login)),
     };
   }
@@ -232,24 +243,54 @@ class _FooterLink extends StatelessWidget {
 }
 
 /// Runs [onValid] only when every field in the surrounding [Form] passes.
-void _submit(BuildContext context, VoidCallback onValid) {
-  if (Form.of(context).validate()) onValid();
+Future<void> _submit(BuildContext context, Future<void> Function() onValid) async {
+  if (Form.of(context).validate()) await onValid();
 }
 
-class _LoginForm extends StatelessWidget {
+/// Creates the account, then says what to do next if the email has to be
+/// confirmed first. Shared by the console and the phone app.
+Future<void> registerAccount(
+  BuildContext context, {
+  required String name,
+  required String email,
+  required String password,
+  String company = '',
+}) async {
+  final app = AppScope.read(context);
+  final error = await app.register(fullName: name, email: email, password: password, company: company);
+  if (!context.mounted) return;
+  if (error != null) {
+    showMessage(context, error);
+  } else if (!app.signedIn) {
+    showMessage(context, 'Almost there. Open the link we sent to $email, then sign in.');
+    context.go(AppRoutes.signIn);
+  }
+}
+
+class _LoginForm extends StatefulWidget {
+  final bool demo;
   final UserRole role;
   final ValueChanged<UserRole> onRole;
-  final VoidCallback onSignIn;
+  final Future<void> Function(String email, String password) onSignIn;
   final VoidCallback onForgot;
   final VoidCallback onRegister;
 
   const _LoginForm({
+    required this.demo,
     required this.role,
     required this.onRole,
     required this.onSignIn,
     required this.onForgot,
     required this.onRegister,
   });
+
+  @override
+  State<_LoginForm> createState() => _LoginFormState();
+}
+
+class _LoginFormState extends State<_LoginForm> {
+  late String _email = widget.demo ? 'dispatch@meridian.co' : '';
+  late String _password = widget.demo ? 'demo-password' : '';
 
   @override
   Widget build(BuildContext context) {
@@ -261,12 +302,13 @@ class _LoginForm extends StatelessWidget {
             children: [
               const _Heading('Sign in', 'Use your work email to continue.'),
               const SizedBox(height: 26),
-              const LabeledField(
+              LabeledField(
                 label: 'Email',
                 hint: 'you@company.co',
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: [AutofillHints.email],
-                initialValue: 'dispatch@meridian.co',
+                autofillHints: const [AutofillHints.email],
+                initialValue: _email,
+                onChanged: (v) => _email = v,
                 validator: Validators.email,
               ),
               const SizedBox(height: 16),
@@ -274,19 +316,30 @@ class _LoginForm extends StatelessWidget {
                 label: 'Password',
                 obscure: true,
                 autofillHints: const [AutofillHints.password],
-                initialValue: 'demo-password',
+                initialValue: _password,
+                onChanged: (v) => _password = v,
                 validator: Validators.password,
-                trailing: LinkText('Forgot?', onTap: onForgot, fontSize: 13),
+                trailing: LinkText('Forgot?', onTap: widget.onForgot, fontSize: 13),
               ),
               const SizedBox(height: 26),
-              const Text('Sign in as',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
-              const SizedBox(height: 10),
-              ChoiceRow<UserRole>(values: UserRole.values, selected: role, label: (r) => r.label, onSelected: onRole),
+              if (widget.demo) ...[
+                const Text('Sign in as',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
+                const SizedBox(height: 10),
+                ChoiceRow<UserRole>(
+                  values: UserRole.values,
+                  selected: widget.role,
+                  label: (r) => r.label,
+                  onSelected: widget.onRole,
+                ),
+                const SizedBox(height: 26),
+              ],
+              AsyncButton(
+                'Sign in',
+                onPressed: () => _submit(context, () => widget.onSignIn(_email.trim(), _password)),
+              ),
               const SizedBox(height: 26),
-              ElevatedButton(onPressed: () => _submit(context, onSignIn), child: const Text('Sign in')),
-              const SizedBox(height: 26),
-              _FooterLink('No account yet?', 'Create one', onRegister),
+              _FooterLink('No account yet?', 'Create one', widget.onRegister),
             ],
           ),
         ),
@@ -295,11 +348,18 @@ class _LoginForm extends StatelessWidget {
   }
 }
 
-class _RegisterForm extends StatelessWidget {
-  final VoidCallback onCreate;
+class _RegisterForm extends StatefulWidget {
+  final Future<void> Function(String name, String email, String password) onCreate;
   final VoidCallback onSignIn;
 
   const _RegisterForm({required this.onCreate, required this.onSignIn});
+
+  @override
+  State<_RegisterForm> createState() => _RegisterFormState();
+}
+
+class _RegisterFormState extends State<_RegisterForm> {
+  String _first = '', _last = '', _email = '', _password = '';
 
   @override
   Widget build(BuildContext context) {
@@ -317,6 +377,7 @@ class _RegisterForm extends StatelessWidget {
                   child: LabeledField(
                     label: 'First name',
                     autofillHints: const [AutofillHints.givenName],
+                    onChanged: (v) => _first = v,
                     validator: (v) => Validators.required(v, 'first name'),
                   ),
                 ),
@@ -325,26 +386,34 @@ class _RegisterForm extends StatelessWidget {
                   child: LabeledField(
                     label: 'Last name',
                     autofillHints: const [AutofillHints.familyName],
+                    onChanged: (v) => _last = v,
                     validator: (v) => Validators.required(v, 'last name'),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            const LabeledField(
+            LabeledField(
               label: 'Work email',
               keyboardType: TextInputType.emailAddress,
-              autofillHints: [AutofillHints.email],
+              autofillHints: const [AutofillHints.email],
+              onChanged: (v) => _email = v,
               validator: Validators.email,
             ),
             const SizedBox(height: 16),
-            const _NewPasswordField(),
+            NewPasswordField(onChanged: (v) => _password = v),
             const SizedBox(height: 26),
             const _TermsCheckbox(),
             const SizedBox(height: 26),
-            ElevatedButton(onPressed: () => _submit(context, onCreate), child: const Text('Create account')),
+            AsyncButton(
+              'Create account',
+              onPressed: () => _submit(
+                context,
+                () => widget.onCreate('${_first.trim()} ${_last.trim()}', _email.trim(), _password),
+              ),
+            ),
             const SizedBox(height: 26),
-            _FooterLink('Already registered?', 'Sign in', onSignIn),
+            _FooterLink('Already registered?', 'Sign in', widget.onSignIn),
           ],
         ),
       ),
@@ -353,14 +422,16 @@ class _RegisterForm extends StatelessWidget {
 }
 
 /// Password field with the four-segment strength meter from the design.
-class _NewPasswordField extends StatefulWidget {
-  const _NewPasswordField();
+class NewPasswordField extends StatefulWidget {
+  final ValueChanged<String> onChanged;
+
+  const NewPasswordField({super.key, required this.onChanged});
 
   @override
-  State<_NewPasswordField> createState() => _NewPasswordFieldState();
+  State<NewPasswordField> createState() => _NewPasswordFieldState();
 }
 
-class _NewPasswordFieldState extends State<_NewPasswordField> {
+class _NewPasswordFieldState extends State<NewPasswordField> {
   int _strength = 0;
 
   static const _labels = ['Too short', 'Weak', 'Fair', 'Almost there', 'Strong'];
@@ -380,7 +451,10 @@ class _NewPasswordFieldState extends State<_NewPasswordField> {
           obscure: true,
           autofillHints: const [AutofillHints.newPassword],
           validator: Validators.newPassword,
-          onChanged: (v) => setState(() => _strength = Validators.passwordStrength(v)),
+          onChanged: (v) {
+            widget.onChanged(v);
+            setState(() => _strength = Validators.passwordStrength(v));
+          },
         ),
         const SizedBox(height: 10),
         Row(
@@ -456,11 +530,18 @@ class _TermsCheckbox extends StatelessWidget {
   }
 }
 
-class _ResetForm extends StatelessWidget {
-  final VoidCallback onSend;
+class _ResetForm extends StatefulWidget {
+  final Future<void> Function(String email) onSend;
   final VoidCallback onBack;
 
   const _ResetForm({required this.onSend, required this.onBack});
+
+  @override
+  State<_ResetForm> createState() => _ResetFormState();
+}
+
+class _ResetFormState extends State<_ResetForm> {
+  String _email = '';
 
   @override
   Widget build(BuildContext context) {
@@ -474,10 +555,11 @@ class _ResetForm extends StatelessWidget {
               'Enter the email on your account. We will send a single-use link that expires in 30 minutes.',
             ),
             const SizedBox(height: 26),
-            const LabeledField(
+            LabeledField(
               label: 'Email',
               keyboardType: TextInputType.emailAddress,
-              autofillHints: [AutofillHints.email],
+              autofillHints: const [AutofillHints.email],
+              onChanged: (v) => _email = v,
               validator: Validators.email,
             ),
             const SizedBox(height: 26),
@@ -500,9 +582,12 @@ class _ResetForm extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            ElevatedButton(onPressed: () => _submit(context, onSend), child: const Text('Send reset link')),
+            AsyncButton(
+              'Send reset link',
+              onPressed: () => _submit(context, () => widget.onSend(_email.trim())),
+            ),
             const SizedBox(height: 26),
-            _FooterLink('', 'Back to sign in', onBack),
+            _FooterLink('', 'Back to sign in', widget.onBack),
           ],
         ),
       ),

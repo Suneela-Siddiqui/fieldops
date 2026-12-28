@@ -7,7 +7,7 @@ import '../../app/router.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../auth/auth_screen.dart' show AuthMode;
+import '../auth/auth_screen.dart' show AuthMode, registerAccount;
 import '../auth/validators.dart';
 
 /// Customer sign in, create account and reset password on the phone
@@ -163,13 +163,27 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
-void _submit(BuildContext context, VoidCallback onValid) {
+Future<void> _submit(BuildContext context, Future<void> Function() onValid) async {
   FocusScope.of(context).unfocus();
-  if (Form.of(context).validate()) onValid();
+  if (Form.of(context).validate()) await onValid();
 }
 
-class _SignIn extends StatelessWidget {
+Future<void> _signIn(BuildContext context, String login, String password, UserRole role) async {
+  final error = await AppScope.read(context).signInWithPassword(login: login, password: password, role: role);
+  if (error != null && context.mounted) showMessage(context, error);
+}
+
+class _SignIn extends StatefulWidget {
   const _SignIn();
+
+  @override
+  State<_SignIn> createState() => _SignInState();
+}
+
+class _SignInState extends State<_SignIn> {
+  late final bool _demo = AppScope.read(context).isDemo;
+  late String _email = _demo ? 'p.raman@meridian.co' : '';
+  late String _password = _demo ? 'demo-password' : '';
 
   @override
   Widget build(BuildContext context) {
@@ -191,15 +205,16 @@ class _SignIn extends StatelessWidget {
               const SizedBox(height: 16),
               const MobileHeading('Welcome back', 'Sign in to report a fault or check on a repair.'),
               const SizedBox(height: 26),
-              const LabeledField(
+              LabeledField(
                 label: 'Email',
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: [AutofillHints.email],
-                initialValue: 'p.raman@meridian.co',
+                autofillHints: const [AutofillHints.email],
+                initialValue: _email,
+                onChanged: (v) => _email = v,
                 validator: Validators.email,
               ),
               const SizedBox(height: 14),
-              const PasswordField(initialValue: 'demo-password'),
+              PasswordField(initialValue: _password, onChanged: (v) => _password = v),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
@@ -208,22 +223,24 @@ class _SignIn extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              ElevatedButton(
-                onPressed: () => _submit(context, () => AppScope.read(context).signIn(UserRole.customer)),
+              AsyncButton(
+                'Sign in',
+                onPressed: () => _submit(context, () => _signIn(context, _email.trim(), _password, UserRole.customer)),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                child: const Text('Sign in'),
               ),
-              const SizedBox(height: 12),
-              SecondaryButton(
-                ios ? 'Use Face ID' : 'Use fingerprint',
-                icon: ios ? Icons.face_outlined : Icons.fingerprint,
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content:
-                        Text('Sign in with your password once to turn on ${ios ? 'Face ID' : 'fingerprint sign in'}.'),
+              // Biometric sign in is only a mock-up so far.
+              if (_demo) const SizedBox(height: 12),
+              if (_demo)
+                SecondaryButton(
+                  ios ? 'Use Face ID' : 'Use fingerprint',
+                  icon: ios ? Icons.face_outlined : Icons.fingerprint,
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          'Sign in with your password once to turn on ${ios ? 'Face ID' : 'fingerprint sign in'}.'),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -252,8 +269,8 @@ class _Prompt extends StatelessWidget {
   }
 }
 
-/// Companies a customer can register under. Until there is a backend this
-/// is the demo customer list.
+/// Companies to pick from in the demo. With a backend the person types their
+/// company, because the list of customers is private.
 const registerCompanies = ['Meridian Ltd', 'Kestrel Property', 'Aldwych Retail'];
 
 class _Register extends StatefulWidget {
@@ -267,6 +284,7 @@ class _RegisterState extends State<_Register> {
   int _strength = 0;
   bool _agreed = false;
   bool _showTermsError = false;
+  String _first = '', _last = '', _email = '', _company = '', _password = '';
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +301,7 @@ class _RegisterState extends State<_Register> {
                   child: LabeledField(
                     label: 'First name',
                     autofillHints: const [AutofillHints.givenName],
+                    onChanged: (v) => _first = v,
                     validator: (v) => Validators.required(v, 'first name'),
                   ),
                 ),
@@ -291,34 +310,47 @@ class _RegisterState extends State<_Register> {
                   child: LabeledField(
                     label: 'Last name',
                     autofillHints: const [AutofillHints.familyName],
+                    onChanged: (v) => _last = v,
                     validator: (v) => Validators.required(v, 'last name'),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            const LabeledField(
+            LabeledField(
               label: 'Work email',
               keyboardType: TextInputType.emailAddress,
-              autofillHints: [AutofillHints.email],
+              autofillHints: const [AutofillHints.email],
+              onChanged: (v) => _email = v,
               validator: Validators.email,
             ),
             const SizedBox(height: 14),
-            const Text('Company',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
-            const SizedBox(height: 7),
-            DropdownButtonFormField<String>(
-              hint: const Text('Choose your company'),
-              items: [for (final c in registerCompanies) DropdownMenuItem(value: c, child: Text(c))],
-              onChanged: (_) {},
-              validator: (v) => v == null ? 'Choose your company.' : null,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            if (AppScope.read(context).isDemo) ...[
+              const Text('Company',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textBody)),
+              const SizedBox(height: 7),
+              DropdownButtonFormField<String>(
+                hint: const Text('Choose your company'),
+                items: [for (final c in registerCompanies) DropdownMenuItem(value: c, child: Text(c))],
+                onChanged: (c) => _company = c ?? '',
+                validator: (v) => v == null ? 'Choose your company.' : null,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ] else
+              LabeledField(
+                label: 'Company',
+                autofillHints: const [AutofillHints.organizationName],
+                onChanged: (v) => _company = v,
+                validator: (v) => Validators.required(v, 'company'),
+              ),
             const SizedBox(height: 14),
             PasswordField(
               validator: Validators.newPassword,
               autofillHints: const [AutofillHints.newPassword],
-              onChanged: (v) => setState(() => _strength = Validators.passwordStrength(v)),
+              onChanged: (v) {
+                _password = v;
+                setState(() => _strength = Validators.passwordStrength(v));
+              },
             ),
             const SizedBox(height: 8),
             Row(
@@ -364,15 +396,22 @@ class _RegisterState extends State<_Register> {
                   style: TextStyle(fontSize: 12, color: AppTheme.danger)),
             ],
             const SizedBox(height: 24),
-            ElevatedButton(
+            AsyncButton(
+              'Create account',
               style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: () {
+              onPressed: () async {
                 setState(() => _showTermsError = true);
-                _submit(context, () {
-                  if (_agreed) AppScope.read(context).signIn(UserRole.customer);
+                await _submit(context, () async {
+                  if (!_agreed) return;
+                  await registerAccount(
+                    context,
+                    name: '${_first.trim()} ${_last.trim()}',
+                    email: _email.trim(),
+                    password: _password,
+                    company: _company.trim(),
+                  );
                 });
               },
-              child: const Text('Create account'),
             ),
             const SizedBox(height: 24),
           ],
@@ -392,12 +431,15 @@ class _Reset extends StatefulWidget {
 class _ResetState extends State<_Reset> {
   static const resendAfter = 60;
 
-  final _email = TextEditingController(text: 'p.raman@meridian.co');
+  late final _email = TextEditingController(text: AppScope.read(context).isDemo ? 'p.raman@meridian.co' : '');
   String? _sentTo;
   int _wait = 0;
   Timer? _timer;
 
-  void _send() {
+  Future<void> _send() async {
+    final error = await AppScope.read(context).sendPasswordReset(_email.text.trim());
+    if (!mounted) return;
+    if (error != null) return showMessage(context, error);
     setState(() {
       _sentTo = _email.text.trim();
       _wait = resendAfter;
@@ -439,10 +481,10 @@ class _ResetState extends State<_Reset> {
                 style: const TextStyle(fontSize: 15),
               ),
               const SizedBox(height: 24),
-              ElevatedButton(
+              AsyncButton(
+                'Send reset link',
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: () => _submit(context, _send),
-                child: const Text('Send reset link'),
               ),
             ],
           ),
@@ -522,8 +564,17 @@ class _ResetState extends State<_Reset> {
 
 /// Technician sign in with an engineer ID (PRACFIELD-40), from the
 /// "FieldOps Technician App" design.
-class EngineerSignInScreen extends StatelessWidget {
+class EngineerSignInScreen extends StatefulWidget {
   const EngineerSignInScreen({super.key});
+
+  @override
+  State<EngineerSignInScreen> createState() => _EngineerSignInScreenState();
+}
+
+class _EngineerSignInScreenState extends State<EngineerSignInScreen> {
+  late final bool _demo = AppScope.read(context).isDemo;
+  late String _id = _demo ? 'ENG-2214' : '';
+  late String _password = _demo ? 'demo-password' : '';
 
   @override
   Widget build(BuildContext context) {
@@ -537,15 +588,16 @@ class EngineerSignInScreen extends StatelessWidget {
               const SizedBox(height: 16),
               const MobileHeading('FieldOps Engineer', "Sign in with your engineer ID to load today's jobs."),
               const SizedBox(height: 26),
-              const LabeledField(
+              LabeledField(
                 label: 'Engineer ID',
                 hint: 'ENG-0000',
-                initialValue: 'ENG-2214',
-                autofillHints: [AutofillHints.username],
+                initialValue: _id,
+                onChanged: (v) => _id = v,
+                autofillHints: const [AutofillHints.username],
                 validator: Validators.engineerId,
               ),
               const SizedBox(height: 14),
-              const PasswordField(initialValue: 'demo-password'),
+              PasswordField(initialValue: _password, onChanged: (v) => _password = v),
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(14),
@@ -568,15 +620,18 @@ class EngineerSignInScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              ElevatedButton(
-                onPressed: () => _submit(context, () => AppScope.read(context).signIn(UserRole.technician)),
+              AsyncButton(
+                'Sign in',
+                onPressed: () => _submit(context, () => _signIn(context, _id, _password, UserRole.technician)),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                child: const Text('Sign in'),
               ),
               const SizedBox(height: 6),
               Center(
                 child: TextButton(
-                  onPressed: () => context.go(AppRoutes.resetPassword),
+                  // Engineer accounts have no mailbox, so dispatch resets them.
+                  onPressed: () => _demo
+                      ? context.go(AppRoutes.resetPassword)
+                      : showMessage(context, 'Ask dispatch to reset your password.'),
                   child: const Text('Forgot password?'),
                 ),
               ),

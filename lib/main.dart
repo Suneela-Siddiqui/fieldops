@@ -4,10 +4,14 @@ import 'app/app_state.dart';
 import 'app/device.dart';
 import 'app/platform.dart';
 import 'app/router.dart';
+import 'backend/backend_config.dart';
+import 'backend/supabase_state.dart';
 import 'theme/app_theme.dart';
 
-void main() {
-  runApp(FieldOpsApp(state: AppState(), mobile: runsAsMobileApp, device: PluginDevice()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final state = BackendConfig.isSet ? await SupabaseAppState.connect() : AppState();
+  runApp(FieldOpsApp(state: state, mobile: runsAsMobileApp, device: PluginDevice()));
 }
 
 /// One codebase for web, Android and iOS. The console picks its layout from
@@ -30,6 +34,16 @@ class _FieldOpsAppState extends State<FieldOpsApp> {
   late final GoRouter _router = buildRouter(widget.state, mobile: widget.mobile);
   late final DeviceActions _device = widget.device ?? SimulatedDevice();
 
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.onMessage = (text) => _messenger.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
   @override
   void dispose() {
     _router.dispose();
@@ -46,6 +60,7 @@ class _FieldOpsAppState extends State<FieldOpsApp> {
           title: 'FieldOps',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
+          scaffoldMessengerKey: _messenger,
           routerConfig: _router,
         ),
       ),

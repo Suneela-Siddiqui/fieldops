@@ -3,8 +3,10 @@ import '../models/billing.dart';
 import '../models/service_request.dart';
 import '../models/user_role.dart';
 
-/// In-memory app state standing in for a backend: who is signed in, as
-/// which role, and the shared list of service requests.
+/// Who is signed in, as which role, and the shared list of service requests.
+///
+/// This class keeps everything in memory, which is the demo and what the
+/// tests use. `SupabaseAppState` overrides it to work with the real backend.
 ///
 /// Every screen reads it through [AppScope.of], so an assignment made by the
 /// dispatcher shows up straight away in the technician's job list.
@@ -24,6 +26,25 @@ class AppState extends ChangeNotifier {
   final Set<String> _paidInvoices = {};
 
   bool get signedIn => _signedIn;
+
+  /// True on sample data, where any password works and roles can be switched.
+  bool get isDemo => true;
+
+  /// Shows a message that belongs to no particular screen. Set by the app.
+  ValueChanged<String>? onMessage;
+
+  /// The signed-in person and, for customers, their company.
+  String get userName => _role.demoUser.$1;
+  String get companyName => demoCustomer;
+
+  String get userInitials {
+    final parts = userName.split(RegExp(r'[\s.]+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return (parts.length == 1 ? parts.first[0] : parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
+  /// True after opening a reset link, until a new password is saved.
+  bool get recoveringPassword => false;
 
   /// Text in the request search box; kept here so it survives page changes.
   String get query => _query;
@@ -59,13 +80,45 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  @protected
+  void setSession({required bool signedIn, required UserRole role}) {
+    _signedIn = signedIn;
+    _role = role;
+    notifyListeners();
+  }
+
+  // The account actions below return what went wrong, or null when it worked.
+
+  /// [login] is an email or an engineer ID. [role] only matters in the demo;
+  /// a real account already has one.
+  Future<String?> signInWithPassword({required String login, required String password, UserRole? role}) async {
+    signIn(role ?? UserRole.customer);
+    return null;
+  }
+
+  /// Creates a customer account. [signedIn] stays false when the person has
+  /// to confirm their email first.
+  Future<String?> register({
+    required String fullName,
+    required String email,
+    required String password,
+    String company = '',
+  }) async {
+    signIn(UserRole.customer);
+    return null;
+  }
+
+  Future<String?> sendPasswordReset(String email) async => null;
+
+  Future<String?> setNewPassword(String password) async => null;
+
   void switchRole(UserRole role) {
     if (role == _role) return;
     _role = role;
     notifyListeners();
   }
 
-  void signOut() {
+  Future<void> signOut() async {
     _signedIn = false;
     notifyListeners();
   }

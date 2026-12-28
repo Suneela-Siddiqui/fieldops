@@ -49,8 +49,7 @@ class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 28});
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: const _LogoMarkPainter());
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: const _LogoMarkPainter());
 }
 
 /// Draws the Fast F on its teal tile. The points are on the 64-unit grid of
@@ -304,6 +303,48 @@ class LabeledField extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A primary button that shows a spinner and ignores taps while its work runs.
+class AsyncButton extends StatefulWidget {
+  final Future<void> Function()? onPressed;
+  final String label;
+  final ButtonStyle? style;
+
+  const AsyncButton(this.label, {super.key, required this.onPressed, this.style});
+
+  @override
+  State<AsyncButton> createState() => _AsyncButtonState();
+}
+
+class _AsyncButtonState extends State<AsyncButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed!();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      style: widget.style,
+      onPressed: _busy || widget.onPressed == null ? null : _run,
+      child: _busy
+          ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
+          : Text(widget.label),
+    );
+  }
+}
+
+void showMessage(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 }
 
 /// A text link in the accent color.
