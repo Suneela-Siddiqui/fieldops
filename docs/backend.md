@@ -22,7 +22,7 @@ supabase/
 | Who | Functions |
 | --- | --- |
 | Customer | `create_request`, `add_note`, `add_attachment`, `report_payment`, `cancel_request`, `reopen_request` |
-| Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `cancel_request`, `reopen_request`, `add_note`, `add_attachment`, `set_payment_details`, `confirm_payment`, `reject_payment`, `set_user_role` |
+| Dispatcher | `create_request`, `assign_technician`, `set_priority`, `schedule_visit`, `cancel_request`, `reopen_request`, `add_note`, `add_attachment`, `set_payment_details`, `confirm_payment`, `reject_payment`, `save_technician`, `add_customer`, `rename_customer`, `save_contact`, `set_user_role` |
 | Technician | `start_job`, `save_diagnosis`, `set_check`, `add_part`, `set_part_quantity`, `add_note`, `add_attachment`, `close_visit` |
 
 Rules the server enforces: a fix needs the required checklist items; closing on the phone needs the
@@ -101,24 +101,22 @@ in the app or the repo.
 
 An Android emulator reaches the local copy at `http://10.0.2.2:54321`, not `127.0.0.1`.
 
-## Add an engineer
+## Add engineers and customers
 
-Engineers sign in on the phone with their ID, which stands for the email `eng-0000@<your domain>`.
-Set the domain with `"ENGINEER_EMAIL_DOMAIN": "yourcompany.com"` in `backend.json`.
+Dispatch does this in the web app, under Technicians and Customers. No SQL is needed.
 
-1. In the dashboard, under Authentication > Users, add a user such as `eng-2301@yourcompany.com`
-   with a password, and tick auto-confirm.
-2. In the SQL editor:
+1. Press **Add engineer** or **Add customer** and enter the email the person will sign in with.
+2. Ask them to create an account in the app with that email.
+3. Once they confirm the email, they are signed in as that engineer, or join that company.
 
-```sql
-with person as (
-  update public.profiles set role = 'technician', full_name = 'Alex Morgan', customer_id = null
-  where id = (select id from auth.users where email = 'eng-2301@yourcompany.com')
-  returning id
-)
-insert into public.technicians (profile_id, engineer_id, name, short_name, skills)
-select id, 'ENG-2301', 'Alex Morgan', 'A. Morgan', array['HVAC'] from person;
-```
+Someone who already has an unused account is linked as soon as dispatch adds them.
+
+Keep "Confirm email" turned on in the dashboard, under Authentication > Sign In / Providers > Email.
+Without it, anyone who knows an engineer's email could sign up as them.
+
+Engineers can also sign in on the phone with an ID, which stands for the email `eng-0000@<your domain>`.
+To use that, add the engineer with that email, create the same user in the dashboard with auto-confirm,
+and set `"ENGINEER_EMAIL_DOMAIN": "yourcompany.com"` in `backend.json`.
 
 ## Test the apps against the local copy
 
