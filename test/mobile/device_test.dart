@@ -25,6 +25,9 @@ class _FakeDevice extends DeviceActions {
   }
 
   @override
+  Future<bool> email(String address) async => true;
+
+  @override
   Future<bool> openMaps(String address) async {
     maps.add(address);
     return true;

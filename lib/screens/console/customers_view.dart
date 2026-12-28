@@ -99,7 +99,7 @@ class _CustomerCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Text('${a.contact.phone} · ${a.contact.email}',
+          Text([a.contact.phone, a.contact.email].where((s) => s.isNotEmpty).join(' · '),
               style: const TextStyle(fontSize: 13, color: AppTheme.textBody)),
           const SizedBox(height: 12),
           Eyebrow('Sites · ${a.sites.length}'),

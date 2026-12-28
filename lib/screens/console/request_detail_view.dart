@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../app/app_state.dart';
+import '../../app/device.dart';
 import '../../models/service_request.dart';
 import '../../models/user_role.dart';
 import '../../theme/app_theme.dart';
@@ -622,8 +624,13 @@ class _ContactCard extends StatelessWidget {
 
   const _ContactCard({required this.contact, required this.customer});
 
-  void _toast(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  /// Opens the dialer or email app. Where there is none, such as on many
+  /// laptops, copies the number or address instead.
+  Future<void> _reach(BuildContext context, String value, Future<bool> Function(String) open) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await open(value)) return;
+    await Clipboard.setData(ClipboardData(text: value));
+    messenger.showSnackBar(SnackBar(content: Text('${contact.name}: $value copied')));
   }
 
   @override
@@ -645,26 +652,28 @@ class _ContactCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(contact.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
           const SizedBox(height: 4),
-          Text('${contact.role} · $customer\n${contact.phone}\n${contact.email}',
+          Text(['${contact.role} · $customer', contact.phone, contact.email].where((s) => s.isNotEmpty).join('\n'),
               style: const TextStyle(fontSize: 13, height: 1.6, color: AppTheme.textMuted)),
-          const SizedBox(height: 16),
+          if (contact.phone.isNotEmpty || contact.email.isNotEmpty) const SizedBox(height: 16),
           Row(
+            spacing: 8,
             children: [
-              Expanded(
-                child: FilledButton(
-                  style: style(AppTheme.accent),
-                  onPressed: () => _toast(context, 'Calling ${contact.name} on ${contact.phone} (demo)'),
-                  child: const Text('Call'),
+              if (contact.phone.isNotEmpty)
+                Expanded(
+                  child: FilledButton(
+                    style: style(AppTheme.accent),
+                    onPressed: () => _reach(context, contact.phone, DeviceScope.of(context).call),
+                    child: const Text('Call'),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  style: style(AppTheme.surfaceInkRaised),
-                  onPressed: () => _toast(context, 'Message to ${contact.email} (demo)'),
-                  child: const Text('Message'),
+              if (contact.email.isNotEmpty)
+                Expanded(
+                  child: FilledButton(
+                    style: style(AppTheme.surfaceInkRaised),
+                    onPressed: () => _reach(context, contact.email, DeviceScope.of(context).email),
+                    child: const Text('Email'),
+                  ),
                 ),
-              ),
             ],
           ),
         ],
