@@ -188,7 +188,10 @@ class PartUsed {
   final String name;
   final int quantity;
 
-  const PartUsed(this.name, this.quantity);
+  /// The backend's id; empty in the demo.
+  final String id;
+
+  const PartUsed(this.name, this.quantity, {this.id = ''});
 }
 
 class Activity {
@@ -208,6 +211,8 @@ class Attachment {
 }
 
 class Technician {
+  /// The backend's id; empty in the demo.
+  final String id;
   final String name;
   final String shortName;
   final String note;
@@ -215,14 +220,13 @@ class Technician {
   final String phone;
 
   const Technician({
+    this.id = '',
     required this.name,
     required this.shortName,
     required this.note,
     this.skills = const [],
     this.phone = '',
   });
-
-  static Technician? byShortName(String? shortName) => roster.where((t) => t.shortName == shortName).firstOrNull;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -231,6 +235,7 @@ class Technician {
         : (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
+  /// The demo's engineers. Screens use `AppState.technicians`.
   static const roster = [
     Technician(
       name: 'Joseph Okafor',
@@ -257,12 +262,15 @@ class Technician {
 }
 
 class Equipment {
+  /// The backend's id; empty in the demo.
+  final String id;
   final String tag;
   final String name;
   final String serial;
   final Map<String, String> details;
 
   const Equipment({
+    this.id = '',
     required this.tag,
     required this.name,
     this.serial = '',

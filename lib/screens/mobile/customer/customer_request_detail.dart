@@ -70,7 +70,7 @@ class _EngineerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    final tech = Technician.byShortName(r.technician);
+    final tech = AppScope.of(context).technicianNamed(r.technician);
     if (tech == null) {
       return SurfaceCard(
         padding: const EdgeInsets.all(16),

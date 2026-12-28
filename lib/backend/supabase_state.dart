@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app/app_state.dart';
+import '../models/billing.dart';
+import '../models/service_request.dart';
 import '../models/user_role.dart';
 import 'backend_config.dart';
+import 'mappers.dart';
 
 /// [AppState] backed by Supabase. The server decides who may see and change
 /// what (see `supabase/migrations`); this class signs people in and keeps the
@@ -34,8 +37,36 @@ class SupabaseAppState extends AppState {
   String _name = '';
   String _company = '';
 
+  bool _loaded = false;
+  String? _loadError;
+  List<ServiceRequest> _requests = const [];
+  List<Invoice> _invoices = const [];
+  List<Technician> _technicians = const [];
+
+  /// Checklist item ids and labels. They only change with a release.
+  Map<int, String> _checklist = const {};
+
   @override
   bool get isDemo => false;
+
+  @override
+  bool get loading => signedIn && !_loaded;
+
+  @override
+  String? get loadError => _loadError;
+
+  /// The server only sends what the role may see, so both lists are the same.
+  @override
+  List<ServiceRequest> get allRequests => _requests;
+
+  @override
+  List<ServiceRequest> get visibleRequests => _requests;
+
+  @override
+  List<Technician> get technicians => _technicians;
+
+  @override
+  List<Invoice> get invoices => _invoices;
 
   @override
   bool get recoveringPassword => _recovering;
@@ -66,6 +97,52 @@ class SupabaseAppState extends AppState {
   }
 
   Future<void> _loadAccount(String userId) async {
+    try {
+      await _loadProfile(userId);
+      await _loadRequests(userId);
+      _loadError = null;
+    } catch (e) {
+      if (_userId != userId) return;
+      _loadError = friendlyError(e);
+      // Keep the session: Retry picks up from here.
+      setSession(signedIn: true, role: role);
+    }
+  }
+
+  @override
+  Future<void> reload() async {
+    final userId = _userId;
+    if (userId == null) return;
+    await (_opening = _loadAccount(userId));
+    notifyListeners();
+  }
+
+  Future<void> _loadRequests(String userId) async {
+    final [rows, technicians, checklist] = await Future.wait<List<Row>>([
+      _client.from('service_requests').select(requestColumns).order('created_at', ascending: false),
+      _client.from('technicians').select().order('name'),
+      _checklist.isEmpty ? _client.from('checklist_items').select('id, label') : Future.value(const <Row>[]),
+    ]);
+    if (_userId != userId) return; // signed out meanwhile
+    if (checklist.isNotEmpty) _checklist = {for (final c in checklist) c['id'] as int: c['label'] as String};
+    _technicians = [for (final t in technicians) technicianFromRow(t)];
+
+    final now = DateTime.now();
+    final requests = <ServiceRequest>[];
+    final invoices = <Invoice>[];
+    for (final row in rows) {
+      final request = requestFromRow(row, checklist: _checklist, now: now);
+      requests.add(request);
+      final invoice = invoiceFromRow(row, request);
+      if (invoice != null) invoices.add(invoice);
+    }
+    _requests = List.unmodifiable(requests);
+    _invoices = List.unmodifiable(invoices);
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _loadProfile(String userId) async {
     final me = await _client
         .from('profiles')
         .select('role, full_name, company_name, customers(name), technicians(short_name)')
@@ -84,6 +161,11 @@ class SupabaseAppState extends AppState {
     _recovering = false;
     _name = '';
     _company = '';
+    _loaded = false;
+    _loadError = null;
+    _requests = const [];
+    _invoices = const [];
+    _technicians = const [];
     setSession(signedIn: false, role: UserRole.customer);
   }
 

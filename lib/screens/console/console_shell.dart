@@ -274,37 +274,39 @@ class _Sidebar extends StatelessWidget {
           const Spacer(),
           const Divider(color: AppTheme.borderSubtle),
           const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            child: Text('SWITCH ROLE · DEMO',
-                style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: AppTheme.textMuted)),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: ChoiceRow<UserRole>(
-              values: UserRole.values,
-              selected: app.role,
-              label: (r) => r.short,
-              onSelected: onSwitchRole,
-              height: 34,
+          if (app.isDemo) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Text('SWITCH ROLE · DEMO',
+                  style: TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: AppTheme.textMuted)),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: ChoiceRow<UserRole>(
+                values: UserRole.values,
+                selected: app.role,
+                label: (r) => r.short,
+                onSelected: onSwitchRole,
+                height: 34,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration:
                 BoxDecoration(color: AppTheme.surfacePage, borderRadius: BorderRadius.circular(AppTheme.radiusMd)),
             child: Row(
               children: [
-                const InitialsAvatar('AS', size: 30),
+                InitialsAvatar(app.userInitials, size: 30),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('A. Sohail', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(app.userName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       Text(app.role.label, style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
                     ],
                   ),
@@ -401,17 +403,19 @@ class _NarrowLayout extends StatelessWidget {
         actions: [
           PopupMenuButton<Object>(
             tooltip: 'Account',
-            icon: const InitialsAvatar('AS', size: 32),
+            icon: InitialsAvatar(app.userInitials, size: 32),
             onSelected: (v) => v is UserRole ? onSwitchRole(v) : app.signOut(),
             itemBuilder: (_) => [
               PopupMenuItem<Object>(
                 enabled: false,
-                child: Text('A. Sohail · ${app.role.label}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Text('${app.userName} · ${app.role.label}', style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
               const PopupMenuDivider(),
-              for (final r in UserRole.values)
-                CheckedPopupMenuItem<Object>(value: r, checked: r == app.role, child: Text('View as ${r.label}')),
-              const PopupMenuDivider(),
+              if (app.isDemo) ...[
+                for (final r in UserRole.values)
+                  CheckedPopupMenuItem<Object>(value: r, checked: r == app.role, child: Text('View as ${r.label}')),
+                const PopupMenuDivider(),
+              ],
               const PopupMenuItem<Object>(value: 'signout', child: Text('Sign out')),
             ],
           ),

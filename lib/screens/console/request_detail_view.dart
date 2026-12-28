@@ -219,7 +219,7 @@ class _Actions extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text('Assign technician', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
-            for (final t in Technician.roster)
+            for (final t in app.technicians)
               ListTile(
                 leading: InitialsAvatar(t.initials),
                 title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -507,7 +507,7 @@ class _TechniciansCard extends StatelessWidget {
         children: [
           const Text('Suggested technicians', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
-          for (final (i, t) in Technician.roster.indexed) ...[
+          for (final (i, t) in app.technicians.indexed) ...[
             if (i > 0) const SizedBox(height: 10),
             Builder(builder: (context) {
               final assigned = request.technician == t.shortName;

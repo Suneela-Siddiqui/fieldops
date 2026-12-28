@@ -13,7 +13,8 @@ class TechniciansView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final requests = AppScope.of(context).allRequests;
+    final app = AppScope.of(context);
+    final requests = app.allRequests;
     return LayoutBuilder(builder: (context, constraints) {
       const gap = 16.0;
       final columns = constraints.maxWidth >= 1000 ? 3 : (constraints.maxWidth >= 640 ? 2 : 1);
@@ -22,7 +23,7 @@ class TechniciansView extends StatelessWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (final t in Technician.roster)
+          for (final t in app.technicians)
             SizedBox(
               width: width,
               child: _TechnicianCard(

@@ -57,6 +57,17 @@ class AppState extends ChangeNotifier {
 
   UserRole get role => _role;
 
+  /// Every engineer the signed-in person may know about.
+  List<Technician> get technicians => Technician.roster;
+
+  Technician? technicianNamed(String? shortName) => technicians.where((t) => t.shortName == shortName).firstOrNull;
+
+  /// True until the first load finishes, and why it failed if it did.
+  bool get loading => false;
+  String? get loadError => null;
+
+  Future<void> reload() async {}
+
   /// All requests, newest first.
   List<ServiceRequest> get allRequests => List.unmodifiable(_requests);
 
@@ -68,7 +79,7 @@ class AppState extends ChangeNotifier {
       };
 
   ServiceRequest? byId(String id) {
-    for (final r in _requests) {
+    for (final r in allRequests) {
       if (r.id == id) return r;
     }
     return null;

@@ -5,6 +5,7 @@ import '../models/user_role.dart';
 import '../screens/auth/auth_screen.dart';
 import '../screens/auth/new_password_screen.dart';
 import '../screens/console/console_shell.dart';
+import '../screens/loading_gate.dart';
 import '../screens/mobile/mobile_auth_screen.dart';
 import '../screens/mobile/mobile_shell.dart';
 import 'app_state.dart';
@@ -46,9 +47,11 @@ GoRouter buildRouter(AppState state, {bool mobile = false}) {
 
   Widget auth(AuthMode mode) => mobile ? MobileAuthScreen(mode: mode) : AuthScreen(mode: mode);
 
-  Widget shell(Section section, [String? requestId]) => mobile
-      ? MobileShell(section: section, requestId: requestId)
-      : ConsoleShell(section: section, requestId: requestId);
+  Widget shell(Section section, [String? requestId]) => LoadingGate(
+        child: mobile
+            ? MobileShell(section: section, requestId: requestId)
+            : ConsoleShell(section: section, requestId: requestId),
+      );
 
   return GoRouter(
     initialLocation: AppRoutes.requests,
