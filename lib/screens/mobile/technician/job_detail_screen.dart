@@ -281,11 +281,10 @@ class _Evidence extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final picked = await DeviceScope.of(context).pickPhoto(camera: true);
     if (picked == null) return;
-    final name = picked.name;
-    app.addEvidencePhoto(r.id, name);
+    if (!await app.addEvidencePhoto(r.id, picked)) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$name added to ${r.id}')));
+      ..showSnackBar(SnackBar(content: Text('${picked.name} added to ${r.id}')));
   }
 
   /// Checks the serial on the plate against the equipment record.

@@ -365,10 +365,11 @@ class _NoteComposerState extends State<_NoteComposer> {
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    AppScope.read(context).addNote(widget.requestId, text);
+    final sent = await AppScope.read(context).addNote(widget.requestId, text);
+    if (!sent || !mounted) return; // keep the text so it can be sent again
     _controller.clear();
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note sent to the engineer')));

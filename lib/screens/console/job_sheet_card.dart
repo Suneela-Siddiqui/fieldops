@@ -81,9 +81,10 @@ class _DiagnosisEditorState extends State<_DiagnosisEditor> {
           alignment: Alignment.centerRight,
           child: FilledButton(
             onPressed: _dirty
-                ? () {
-                    AppScope.read(context).saveDiagnosis(widget.request.id, _controller.text);
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Diagnosis saved.')));
+                ? () async {
+                    final saved = await AppScope.read(context).saveDiagnosis(widget.request.id, _controller.text);
+                    if (!saved || !context.mounted) return;
+                    showMessage(context, 'Diagnosis saved.');
                     setState(() {});
                   }
                 : null,
@@ -172,9 +173,10 @@ class _PartsListState extends State<_PartsList> {
     super.dispose();
   }
 
-  void _add() {
+  Future<void> _add() async {
     if (_name.text.trim().isEmpty) return;
-    AppScope.read(context).addPart(widget.request.id, _name.text, _qty);
+    final added = await AppScope.read(context).addPart(widget.request.id, _name.text, _qty);
+    if (!added || !mounted) return;
     setState(() {
       _name.clear();
       _qty = 1;

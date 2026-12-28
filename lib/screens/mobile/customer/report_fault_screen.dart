@@ -6,6 +6,9 @@ import '../../../models/service_request.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/common.dart';
 import '../../console/equipment_view.dart' show EquipmentRecord;
+import '../../../app/device.dart';
+import '../mobile_auth_screen.dart' show SecondaryButton;
+import 'new_equipment_sheet.dart';
 import 'photo_upload_step.dart';
 
 /// Report a fault on the customer's phone (PRACFIELD-42): choose the
@@ -43,6 +46,9 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
 
   int _step = 1;
   EquipmentRecord? _equipment;
+
+  /// Set for equipment that isn't registered yet.
+  RequestCategory? _newCategory;
   final _description = TextEditingController();
   Urgency _urgency = Urgency.normal;
   bool _showErrors = false;
@@ -90,18 +96,18 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
   }
 
   /// Creates the request and opens it.
-  void submit({List<String> photos = const []}) {
+  Future<void> submit(List<PickedPhoto> photos) async {
     final e = _equipment!;
-    final created = AppScope.read(context).createRequest(
+    final created = await AppScope.read(context).createRequest(
       equipmentName: e.equipment.name,
-      equipment: e.equipment,
+      equipment: e.requests.isEmpty ? null : e.equipment,
       site: e.site,
-      category: e.requests.first.category,
+      category: _newCategory ?? e.requests.first.category,
       description: _description.text.trim(),
       priority: _urgency.priority,
-      photoCount: photos.length,
-      photoNames: photos,
+      photos: photos,
     );
+    if (created == null || !mounted) return;
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
     router.go(AppRoutes.request(created.id));
@@ -153,6 +159,22 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
     );
   }
 
+  Future<void> _addEquipment() async {
+    final added = await showModalBottomSheet<NewEquipment>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppTheme.surfaceCard,
+      builder: (_) => const NewEquipmentSheet(),
+    );
+    if (added == null || !mounted) return;
+    setState(() {
+      _equipment = EquipmentRecord(Equipment(tag: 'New', name: added.name), added.site, const []);
+      _newCategory = added.category;
+      _step = 2;
+    });
+  }
+
   Widget _chooseEquipment() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -164,11 +186,13 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
             record: r,
             onTap: () => setState(() {
               _equipment = r;
+              _newCategory = null;
               _step = 2;
             }),
           ),
           const SizedBox(height: 10),
         ],
+        SecondaryButton('Something else', icon: Icons.add, onPressed: _addEquipment),
       ],
     );
   }
@@ -240,7 +264,7 @@ class _ReportFaultScreenState extends State<ReportFaultScreen> {
     );
   }
 
-  Widget _photos() => PhotoUploadStep(onSubmit: (photos) => submit(photos: photos));
+  Widget _photos() => PhotoUploadStep(simulate: AppScope.read(context).isDemo, onSubmit: submit);
 }
 
 class _Label extends StatelessWidget {

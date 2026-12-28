@@ -3,25 +3,31 @@ import '../models/service_request.dart';
 import '../theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
 import '../app/app_state.dart';
+import '../app/device.dart';
 import '../app/router.dart';
+import '../widgets/common.dart';
 
 /// PRACFIELD-12 — Attach Photos to Service Request.
 ///
 /// Step 2 of the create-request flow started in [CreateRequestScreen].
-/// No real image picker is wired up (no platform plugin in this portfolio
-/// build) — tapping "Add" appends a placeholder tile, and each tile can be
-/// removed, which is enough to demonstrate the acceptance criteria around
-/// adding/removing attachments before submitting.
+/// The demo starts with two placeholder photos and adds more on tap. With a
+/// backend, Add opens the file picker and the photos are uploaded on submit.
 class AttachPhotosScreen extends StatefulWidget {
   final String equipment;
   final RequestCategory category;
   final String description;
+
+  /// Null in the demo.
+  final String? site;
+  final String? customerId;
 
   const AttachPhotosScreen({
     super.key,
     required this.equipment,
     required this.category,
     required this.description,
+    this.site,
+    this.customerId,
   });
 
   @override
@@ -29,31 +35,44 @@ class AttachPhotosScreen extends StatefulWidget {
 }
 
 class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
-  final List<int> _photoIds = [1, 2];
+  static const maxPhotos = 6;
+
+  late final bool _demo = AppScope.read(context).isDemo;
+  late final List<PickedPhoto> _photos = _demo ? [_placeholder(), _placeholder()] : [];
+  int _nextPlaceholder = 5100;
+
+  PickedPhoto _placeholder() => PickedPhoto('IMG_${_nextPlaceholder++}.jpg', 2.4);
   bool _submitted = false;
   bool _uploadFailed = false;
   String? _createdId;
 
-  void _addPhoto() {
-    if (_photoIds.length >= 6) return;
-    setState(() => _photoIds.add((_photoIds.isEmpty ? 0 : _photoIds.last) + 1));
+  Future<void> _addPhoto() async {
+    if (_photos.length >= maxPhotos) return;
+    final photo = _demo ? _placeholder() : await DeviceScope.of(context).pickPhoto(camera: false);
+    if (photo == null || !mounted) return;
+    if (photo.sizeMb > 10) return showMessage(context, '${photo.name} is over 10 MB.');
+    setState(() => _photos.add(photo));
   }
 
-  void _removePhoto(int id) => setState(() => _photoIds.remove(id));
+  void _removePhoto(PickedPhoto photo) => setState(() => _photos.remove(photo));
 
-  void _submit() {
+  Future<void> _submit() async {
     // Simulated upload failure so the "informed if an upload fails"
-    // acceptance criterion has somewhere to show up in the UI.
-    if (_photoIds.length > 5) {
+    // acceptance criterion has somewhere to show up in the demo.
+    if (_demo && _photos.length > 5) {
       setState(() => _uploadFailed = true);
       return;
     }
-    final created = AppScope.read(context).createRequest(
+    final app = AppScope.read(context);
+    final created = await app.createRequest(
       equipmentName: widget.equipment,
       category: widget.category,
       description: widget.description,
-      photoCount: _photoIds.length,
+      site: widget.site ?? 'Meridian House',
+      customerId: widget.customerId,
+      photos: _photos,
     );
+    if (created == null || !mounted) return;
     setState(() {
       _uploadFailed = false;
       _submitted = true;
@@ -115,18 +134,23 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
           children: [
-            for (final id in _photoIds)
+            for (final photo in _photos)
               Stack(
                 children: [
                   Container(
                     decoration: BoxDecoration(color: AppTheme.accentTint, borderRadius: BorderRadius.circular(12)),
-                    child: const Center(child: Icon(Icons.image_outlined, color: AppTheme.accentHover, size: 26)),
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    child: photo.bytes == null
+                        ? const Icon(Icons.image_outlined, color: AppTheme.accentHover, size: 26)
+                        : Image.memory(photo.bytes!,
+                            width: double.infinity, height: double.infinity, fit: BoxFit.cover),
                   ),
                   Positioned(
                     top: 5,
                     right: 5,
                     child: GestureDetector(
-                      onTap: () => _removePhoto(id),
+                      onTap: () => _removePhoto(photo),
                       child: Container(
                         width: 20,
                         height: 20,
@@ -137,7 +161,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
                   ),
                 ],
               ),
-            if (_photoIds.length < 6)
+            if (_photos.length < maxPhotos)
               GestureDetector(
                 onTap: _addPhoto,
                 child: Container(
@@ -161,7 +185,7 @@ class _AttachPhotosScreenState extends State<AttachPhotosScreen> {
           ],
         ),
         const Spacer(),
-        ElevatedButton(onPressed: _submit, child: const Text('Submit request')),
+        AsyncButton('Submit request', onPressed: _submit),
         const SizedBox(height: 10),
         Center(
           child: TextButton(

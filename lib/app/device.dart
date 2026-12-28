@@ -8,7 +8,10 @@ class PickedPhoto {
   final String name;
   final double sizeMb;
 
-  const PickedPhoto(this.name, this.sizeMb);
+  /// The image itself; null for simulated photos.
+  final Uint8List? bytes;
+
+  const PickedPhoto(this.name, this.sizeMb, [this.bytes]);
 }
 
 /// What FieldOps asks of the phone (PRACFIELD-48): photos, calls and maps.
@@ -42,8 +45,8 @@ class PluginDevice extends DeviceActions {
       imageQuality: 82,
     );
     if (file == null) return null;
-    final bytes = await file.length();
-    return PickedPhoto(file.name, double.parse((bytes / (1024 * 1024)).toStringAsFixed(1)));
+    final bytes = await file.readAsBytes();
+    return PickedPhoto(file.name, double.parse((bytes.length / (1024 * 1024)).toStringAsFixed(1)), bytes);
   }
 
   @override

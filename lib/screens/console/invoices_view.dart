@@ -103,8 +103,8 @@ class _InvoiceCard extends StatelessWidget {
                   const SizedBox(width: 16),
                   SizedBox(
                     width: 84,
-                    child: Text(formatMoney(l.amount),
-                        textAlign: TextAlign.right, style: const TextStyle(fontSize: 14)),
+                    child:
+                        Text(formatMoney(l.amount), textAlign: TextAlign.right, style: const TextStyle(fontSize: 14)),
                   ),
                 ],
               ),

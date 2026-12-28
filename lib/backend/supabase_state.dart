@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../app/app_state.dart';
+import '../app/device.dart';
 import '../models/billing.dart';
 import '../models/service_request.dart';
 import '../models/user_role.dart';
@@ -42,9 +43,10 @@ class SupabaseAppState extends AppState {
   List<ServiceRequest> _requests = const [];
   List<Invoice> _invoices = const [];
   List<Technician> _technicians = const [];
+  List<(String, String)> _customers = const [];
 
-  /// Checklist item ids and labels. They only change with a release.
-  Map<int, String> _checklist = const {};
+  /// Checklist items by id. Categories share some labels. They only change with a release.
+  Map<int, (RequestCategory, String)> _checklist = const {};
 
   @override
   bool get isDemo => false;
@@ -67,6 +69,9 @@ class SupabaseAppState extends AppState {
 
   @override
   List<Invoice> get invoices => _invoices;
+
+  @override
+  List<(String, String)> get customerAccounts => _customers;
 
   @override
   bool get recoveringPassword => _recovering;
@@ -118,13 +123,20 @@ class SupabaseAppState extends AppState {
   }
 
   Future<void> _loadRequests(String userId) async {
-    final [rows, technicians, checklist] = await Future.wait<List<Row>>([
+    final [rows, technicians, customers, checklist] = await Future.wait<List<Row>>([
       _client.from('service_requests').select(requestColumns).order('created_at', ascending: false),
       _client.from('technicians').select().order('name'),
-      _checklist.isEmpty ? _client.from('checklist_items').select('id, label') : Future.value(const <Row>[]),
+      _client.from('customers').select('id, name').order('name'),
+      _checklist.isEmpty ? _client.from('checklist_items').select('id, category, label') : Future.value(const <Row>[]),
     ]);
     if (_userId != userId) return; // signed out meanwhile
-    if (checklist.isNotEmpty) _checklist = {for (final c in checklist) c['id'] as int: c['label'] as String};
+    if (checklist.isNotEmpty) {
+      _checklist = {
+        for (final c in checklist)
+          c['id'] as int: (RequestCategory.values.byName(c['category'] as String), c['label'] as String),
+      };
+    }
+    _customers = [for (final c in customers) (c['id'] as String, c['name'] as String)];
     _technicians = [for (final t in technicians) technicianFromRow(t)];
 
     final now = DateTime.now();
@@ -166,6 +178,7 @@ class SupabaseAppState extends AppState {
     _requests = const [];
     _invoices = const [];
     _technicians = const [];
+    _customers = const [];
     setSession(signedIn: false, role: UserRole.customer);
   }
 
@@ -216,6 +229,139 @@ class SupabaseAppState extends AppState {
       // Offline: the session on this device is still cleared.
     }
     _close();
+  }
+
+  // Actions ------------------------------------------------------------------
+  // Each one calls a function in supabase/migrations, which checks the rules
+  // and writes the timeline entry, then loads the result.
+
+  @override
+  Future<ServiceRequest?> createRequest({
+    required String equipmentName,
+    required RequestCategory category,
+    required String description,
+    Equipment? equipment,
+    String site = '',
+    Priority priority = Priority.normal,
+    List<PickedPhoto> photos = const [],
+    String? customerId,
+  }) async {
+    String? id;
+    final done = await _act(() async {
+      final row = await _client.rpc('create_request', params: {
+        'p_category': category.name,
+        'p_description': description,
+        'p_site': site,
+        'p_priority': priority.name,
+        'p_equipment_id': equipment?.id ?? _knownEquipment(equipmentName, customerId),
+        'p_equipment_name': equipmentName,
+        'p_customer_id': customerId,
+      }) as Row;
+      id = row['id'] as String;
+    });
+    if (!done) return null;
+    final created = byId(id!);
+    if (created == null) onMessage?.call('$id was created. It will show once you are back online.');
+    return created;
+  }
+
+  /// Typing the name or tag of registered equipment reuses its record.
+  String? _knownEquipment(String typed, String? customerId) {
+    final text = typed.trim().toLowerCase();
+    final customer = _customers.where((c) => c.$1 == customerId).firstOrNull?.$2;
+    return _requests
+        .where((r) => customer == null || r.customer == customer)
+        .map((r) => r.equipment)
+        .where((e) => e.name.toLowerCase() == text || e.tag.toLowerCase() == text)
+        .firstOrNull
+        ?.id;
+  }
+
+  @override
+  Future<bool> assign(String id, Technician tech) =>
+      _call('assign_technician', {'p_request_id': id, 'p_technician_id': tech.id});
+
+  @override
+  Future<bool> setPriority(String id, Priority priority) =>
+      _call('set_priority', {'p_request_id': id, 'p_priority': priority.name});
+
+  @override
+  Future<bool> schedule(String id, DateTime when) =>
+      _call('schedule_visit', {'p_request_id': id, 'p_when': when.toUtc().toIso8601String()});
+
+  /// The server records its own start time, so [at] is not used.
+  @override
+  Future<bool> startJob(String id, {DateTime? at}) => _call('start_job', {'p_request_id': id});
+
+  @override
+  Future<bool> saveDiagnosis(String id, String text) => _call('save_diagnosis', {'p_request_id': id, 'p_text': text});
+
+  @override
+  Future<bool> setCheck(String id, String label, bool done) {
+    final category = byId(id)?.category;
+    final item = _checklist.entries.where((e) => e.value == (category, label)).firstOrNull;
+    return _call('set_check', {'p_request_id': id, 'p_item_id': item?.key, 'p_done': done});
+  }
+
+  @override
+  Future<bool> addPart(String id, String name, int quantity) async {
+    if (name.trim().isEmpty || quantity < 1) return false;
+    return _call('add_part', {'p_request_id': id, 'p_name': name.trim(), 'p_quantity': quantity});
+  }
+
+  @override
+  Future<bool> setPartQuantity(String id, String name, int quantity) async {
+    final part = byId(id)?.parts.where((p) => p.name == name).firstOrNull;
+    if (part == null) return false;
+    return _call('set_part_quantity', {'p_request_id': id, 'p_part_id': part.id, 'p_quantity': quantity});
+  }
+
+  @override
+  Future<bool> addNote(String id, String note) => _call('add_note', {'p_request_id': id, 'p_note': note});
+
+  /// The console only offers these two; starting a job is [startJob].
+  @override
+  Future<bool> setStatus(String id, RequestStatus status) =>
+      _call(status == RequestStatus.partsHold ? 'hold_for_parts' : 'resolve_job', {'p_request_id': id});
+
+  @override
+  Future<bool> closeVisit(
+    String id, {
+    required VisitOutcome outcome,
+    required String summary,
+    String? signedBy,
+    List<PickedPhoto> afterPhotos = const [],
+  }) =>
+      _call('close_visit', {
+        'p_request_id': id,
+        'p_outcome': outcomeCodes[outcome],
+        'p_summary': summary,
+        'p_signed_by': signedBy,
+      });
+
+  @override
+  Future<bool> payInvoice(String requestId) async {
+    final invoice = _invoices.where((i) => i.request.id == requestId).firstOrNull;
+    if (invoice == null) return false;
+    return _call('pay_invoice', {'p_invoice_id': invoice.id});
+  }
+
+  Future<bool> _call(String function, Map<String, dynamic> params) => _act(() => _client.rpc(function, params: params));
+
+  /// Runs a change and refreshes the lists. When the server refuses, the
+  /// person is told why and this returns false.
+  Future<bool> _act(Future<void> Function() change) async {
+    final error = await _attempt(change);
+    if (error != null) {
+      onMessage?.call(error);
+      return false;
+    }
+    try {
+      await _loadRequests(_userId!);
+    } catch (_) {
+      // Saved, but the refresh failed: the change shows on the next load.
+    }
+    return true;
   }
 
   // Helpers ------------------------------------------------------------------

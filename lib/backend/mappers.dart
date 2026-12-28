@@ -34,8 +34,9 @@ DateTime? _time(Object? value) => value == null ? null : DateTime.parse(value as
 
 List<Row> _rows(Object? value) => (value as List? ?? const []).cast<Row>();
 
-/// [checklist] maps checklist item ids to their labels.
-ServiceRequest requestFromRow(Row row, {required Map<int, String> checklist, required DateTime now}) {
+/// [checklist] holds every checklist item by id.
+ServiceRequest requestFromRow(Row row,
+    {required Map<int, (RequestCategory, String)> checklist, required DateTime now}) {
   final created = _time(row['created_at'])!;
   final contact = contactFromRow(row['contacts'] as Row);
   final status = _statuses[row['status']]!;
@@ -63,7 +64,7 @@ ServiceRequest requestFromRow(Row row, {required Map<int, String> checklist, req
     startedAt: _time(row['started_at']),
     diagnosis: row['diagnosis'] as String?,
     checksDone: {
-      for (final c in _rows(row['request_checks'])) checklist[c['item_id']] ?? '',
+      for (final c in _rows(row['request_checks'])) checklist[c['item_id']]?.$2 ?? '',
     }..remove(''),
     parts: [for (final p in parts) PartUsed(p['name'] as String, p['quantity'] as int, id: p['id'] as String)],
     attachments: [
